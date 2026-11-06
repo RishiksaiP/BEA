@@ -3,7 +3,7 @@
 import asyncio
 from datetime import UTC, datetime
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 import typer
 import yaml
@@ -12,7 +12,7 @@ from pydantic import TypeAdapter, ValidationError
 from bea.core.config import load_config
 from bea.core.state import AgentState
 from bea.evaluation.cases import CASES
-from bea.evaluation.recovery import ABLATIONS, MAIN_ARMS, Arm, result_table, run_recovery
+from bea.evaluation.recovery import ABLATIONS, MAIN_ARMS, Arm, Report, result_table, run_recovery
 from bea.execution.base import AuthorizationScope, ExecutionError
 from bea.execution.docker import DockerExecutionBackend
 from bea.models.base import ModelError
@@ -22,10 +22,14 @@ app = typer.Typer(help="Run internal recovery evaluations.", no_args_is_help=Tru
 ModelConfig = Annotated[Path, typer.Option(help="Ollama endpoint and model runtime settings.")]
 
 
+@app.command("run")
 @app.command()
 def recovery(
     config: ModelConfig = Path("configs/models/qwen3_8b.yaml"),
     model: Annotated[str | None, typer.Option(help="Registry model ID or alias.")] = None,
+    suite: Annotated[
+        Literal["baseline"], typer.Option(help="Frozen baseline evaluation.")
+    ] = "baseline",
     trials: Annotated[int, typer.Option(min=1, max=20)] = 3,
     jobs: Annotated[int, typer.Option(min=1, max=4)] = 2,
     steps: Annotated[int, typer.Option(min=1, max=40)] = 8,
@@ -58,7 +62,7 @@ def recovery(
         settings = load_config(config)
         if model is not None:
             settings.model.select(model)
-        if settings.model.provider != "qwen":
+        if settings.model.provider not in ("qwen", "llama"):
             raise ValueError("Recovery evaluation requires a registered Qwen model.")
         settings.agent.max_steps = steps
         result = asyncio.run(
@@ -73,6 +77,17 @@ def recovery(
         row.audit_failures for row in result.overall
     ):
         raise typer.Exit(1)
+
+
+@app.command("report")
+def report(directory: Path) -> None:
+    """Read a previously saved machine-readable evaluation report."""
+    try:
+        results = Report.model_validate_json((directory / "summary.json").read_bytes())
+    except (OSError, ValueError) as error:
+        typer.echo(str(error), err=True)
+        raise typer.Exit(2) from error
+    typer.echo("\n".join(result_table(results)))
 
 
 @app.command()

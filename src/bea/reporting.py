@@ -20,7 +20,7 @@ class ConsoleFormatter(logging.Formatter):
         exit_code = event["exit_code"]
         exit_summary = f" · exit {exit_code}" if exit_code is not None else ""
         tool = event["tool"]
-        label = tool if tool in ("files", "shell", "python", "git") else "model/action"
+        label = tool if tool in ("files", "shell", "python", "git", "memory") else "model/action"
         metadata = event["execution"]
         assert isinstance(metadata, ExecutionMetadata)
         execution = f"{metadata.backend}/{metadata.executor}"
@@ -43,6 +43,7 @@ def configure_logging(level: str = "INFO") -> None:
     handler = logging.StreamHandler()
     handler.setFormatter(ConsoleFormatter())
     logging.basicConfig(handlers=[handler], level=level, force=True)
+    logging.getLogger("httpx").setLevel(logging.WARNING)
 
 
 def show_result(result: RunResult) -> None:

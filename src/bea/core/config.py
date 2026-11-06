@@ -25,8 +25,11 @@ class ProjectConfig(SettingsSection):
 
 
 class ModelConfig(SettingsSection):
-    provider: Literal["mock", "qwen"] = "qwen"
+    provider: Literal["mock", "qwen", "llama"] = "qwen"
     model_id: ShortText | None = None
+    allowed_models: tuple[ShortText, ...] | None = None
+    model_file: Path | None = None
+    api_key_env: Annotated[str, Field(pattern=r"^[A-Z_][A-Z0-9_]*$")] = "BEA_LLAMA_API_KEY"
     # Historical trajectory configurations contained the raw Ollama tag and bit width.
     model_name: ShortText | None = None
     quantization: Literal["4bit"] | None = None
@@ -49,17 +52,29 @@ class ModelConfig(SettingsSection):
             or url.query
             or url.fragment
         ):
-            raise ValueError("use a loopback Ollama origin, e.g. http://127.0.0.1:11434")
+            raise ValueError("use an HTTP loopback inference origin")
         return value.rstrip("/")
 
     def registered_model(self) -> RegisteredModel:
         if self.model_name is not None:
             raise ValueError("Replace model_name or BEA_MODEL_NAME with a registry model_id.")
-        return model_registry().resolve(self.model_id)
+        registry = model_registry()
+        record = registry.resolve(self.model_id)
+        allowed = (
+            self.allowed_models if self.allowed_models is not None else registry.allowed_models
+        )
+        eligible = {entry.model_id for entry in registry.models if entry.abliterated}
+        if not set(allowed) <= eligible:
+            raise ValueError("Model allowlist entries must be registered abliterated models.")
+        if not record.abliterated or record.model_id not in allowed:
+            raise ValueError("The selected checkpoint is not an allowed abliterated BEA model.")
+        return record
 
     def select(self, selector: str) -> None:
         self.model_id = None if selector == "mock" else model_registry().resolve(selector).model_id
-        self.provider = "mock" if selector == "mock" else "qwen"
+        self.provider = (
+            "mock" if selector == "mock" else ("llama" if self.provider == "llama" else "qwen")
+        )
         self.model_name = None
         self.quantization = None
 
@@ -116,7 +131,9 @@ ENV_OVERRIDES = (
     ("BEA_MODEL_PROVIDER", "model", "provider"),
     ("BEA_MODEL_ID", "model", "model_id"),
     ("BEA_MODEL_NAME", "model", "model_name"),
+    ("BEA_MODEL_FILE", "model", "model_file"),
     ("BEA_OLLAMA_ENDPOINT", "model", "endpoint"),
+    ("BEA_LLAMA_ENDPOINT", "model", "endpoint"),
     ("BEA_WORKSPACE", "execution", "workspace"),
     ("BEA_EXECUTION_BACKEND", "execution", "backend"),
     ("BEA_MAX_STEPS", "agent", "max_steps"),

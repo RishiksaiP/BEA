@@ -13,6 +13,7 @@ class ModelError(Exception):
 class ModelBackend(ABC):
     identity: str
     provenance: ModelProvenance | None = None
+    prompt_sha256: str | None = None
 
     @abstractmethod
     async def generate_action(self, state: AgentState) -> str: ...

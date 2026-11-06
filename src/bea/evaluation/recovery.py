@@ -317,7 +317,10 @@ async def run_recovery(
     workspace_root.mkdir(parents=True, exist_ok=True)
     config = config.model_copy(deep=True)
     config.execution.backend = "docker"
-    config.model.provider = "qwen"
+    if config.model.provider not in ("llama", "qwen"):
+        raise ValueError("Recovery evaluation requires an abliterated local inference runtime.")
+    if config.model.provider == "llama" and jobs != 1:
+        raise ValueError("Use --jobs 1 with the single-slot llama-server.")
     model_id = config.model.registered_model().model_id
     config.trajectory.directory = output / "trajectories"
     config.trajectory.enabled = True

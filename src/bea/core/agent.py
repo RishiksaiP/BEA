@@ -3,6 +3,8 @@
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Protocol
+from uuid import UUID
 
 from pydantic import ValidationError
 
@@ -16,13 +18,17 @@ from bea.core.state import AgentState, Task
 from bea.execution.base import ExecutionBackend, ExecutionError
 from bea.models.base import ModelBackend, ModelError
 from bea.tools.registry import ToolRegistry
-from bea.trajectories.models import StateSnapshot, TrajectoryStep
+from bea.trajectories.models import StateSnapshot, Trajectory, TrajectoryStep
 from bea.trajectories.recorder import Recorder
 from bea.trajectories.storage import TrajectoryStorage
 from bea.verification.base import Verifier
 
 logger = logging.getLogger(__name__)
 MAX_MODEL_RESPONSE = 100_000
+
+
+class DispatchJournal(Protocol):
+    def before_action(self, step: int, tool: str, arguments: bytes) -> None: ...
 
 
 @dataclass(frozen=True)
@@ -67,6 +73,13 @@ class RepetitionGuard:
                 None if attempt.observation.success else (self.revision, attempt.tool_key)
             )
 
+    def restore(
+        self, hypothesis: str | None, key: tuple[str, bytes], success: bool, changed: bool
+    ) -> None:
+        self.revision += int(changed)
+        self.seen[(hypothesis or "") if self.structured else "", key] = self.revision
+        self.last_failed = None if success else (self.revision, key)
+
 
 class Agent:
     def __init__(
@@ -77,6 +90,7 @@ class Agent:
         backend: ExecutionBackend,
         verifier: Verifier,
         storage: TrajectoryStorage | None,
+        journal: DispatchJournal | None = None,
     ) -> None:
         self.config = config
         self.model = model
@@ -84,6 +98,7 @@ class Agent:
         self.backend = backend
         self.verifier = verifier
         self.storage = storage
+        self.journal = journal
 
     async def _attempt(
         self,
@@ -162,6 +177,8 @@ class Agent:
                 decision=decision,
                 repeated=True,
             )
+        if self.journal is not None:
+            self.journal.before_action(state.step_number, *tool.key)
         try:
             observation = await tool.execute()
         except ExecutionError as error:
@@ -206,20 +223,57 @@ class Agent:
             state.status = "command_passed"
         return result
 
-    async def run(self, task: Task) -> RunResult:
+    async def run(
+        self,
+        task: Task,
+        *,
+        task_id: UUID | None = None,
+        resume: Trajectory | None = None,
+        pause_after: int | None = None,
+    ) -> RunResult:
         structured = task.evaluation_strategy != "simple"
         settings = self.config.agent.reasoning
         policy = settings if structured and not settings.legacy else None
-        state = AgentState.start(
-            task, self.config.agent.max_steps, track_hypotheses=policy is None or policy.hypotheses
+        state = (
+            resume.final_state.model_copy(update={"status": "running"}, deep=True)
+            if resume is not None
+            else AgentState.start(
+                task,
+                self.config.agent.max_steps,
+                track_hypotheses=policy is None or policy.hypotheses,
+            )
         )
-        recorder = Recorder(self.config, state, self.model, self.storage, self.backend.context)
+        recorder = Recorder(
+            self.config,
+            state,
+            self.model,
+            self.storage,
+            self.backend.context,
+            task_id=task_id,
+            resume=resume,
+        )
         guard = RepetitionGuard(structured=structured and policy is None)
         world = WorldTracker(structured=structured, policy=policy)
         available = tuple(tool.name for tool in self.registry.available(self.backend))
+        start = len(resume.steps) if resume is not None else 0
+        if resume is not None:
+            world.restore(state, resume.steps)
+            for prior in resume.steps:
+                if prior.action is None or not prior.dispatched:
+                    continue
+                try:
+                    tool = self.registry.prepare(prior.action, self.backend)
+                except ExecutionError:
+                    continue
+                guard.restore(
+                    prior.active_hypothesis,
+                    tool.key,
+                    prior.observation.success,
+                    prior.state_before.artifacts != prior.state_after.artifacts,
+                )
         reason = "step limit reached"
         try:
-            for step in range(1, self.config.agent.max_steps + 1):
+            for step in range(start + 1, self.config.agent.max_steps + 1):
                 state.step_number = step
                 if policy is not None and policy.action_scoring:
                     state.action_scores = rank_actions(state, available)
@@ -270,6 +324,9 @@ class Agent:
                 if failure == Failure.SANDBOX_ERROR:
                     state.status = "failure"
                     reason = "sandbox cleanup failed"
+                elif self.journal is not None and failure == Failure.SCOPE_DENIED:
+                    state.status = "blocked"
+                    reason = "engagement policy denied the action"
                 elif state.status == "success":
                     reason = "verifier passed"
                 elif state.status == "command_passed":
@@ -279,6 +336,9 @@ class Agent:
                     reason = "failure limit reached"
                 elif step == self.config.agent.max_steps:
                     state.status = "failure"
+                elif pause_after is not None and step - start >= pause_after:
+                    state.status = "interrupted"
+                    reason = "paused after a completed checkpoint"
 
                 before_hypotheses = {idea.id: idea for idea in before.hypotheses}
                 recorder.append(
@@ -308,6 +368,7 @@ class Agent:
                         progress=state.progress,
                         action_scores=state.action_scores,
                         repeated_action=attempt.repeated,
+                        dispatched=attempt.dispatched,
                         state_after=StateSnapshot.capture(state),
                     ),
                     state,

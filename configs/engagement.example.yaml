@@ -1,0 +1,17 @@
+engagement_id: local-demo
+targets: [../workspace/engagement-demo]
+profile: trusted_docker
+allowed_tools: [files, shell, git, memory]
+network_destinations: []
+write_files: true
+required_approvals: [write]
+allowed_commands: [[pytest, "-q"]]
+verification_commands: [[pytest, "-q"]]
+protected_paths: [test_calculator.py, pyproject.toml]
+max_runtime_seconds: 180
+max_steps: 8
+command_timeout_seconds: 30
+resources:
+  memory: 2g
+  cpus: 2
+  pids: 128

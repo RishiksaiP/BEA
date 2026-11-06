@@ -3,7 +3,8 @@
 import platform
 import time
 from datetime import UTC, datetime
-from uuid import uuid4
+from pathlib import Path
+from uuid import UUID, uuid4
 
 from bea.core.config import Config
 from bea.core.state import AgentState
@@ -21,11 +22,27 @@ class Recorder:
         model: ModelBackend,
         storage: TrajectoryStorage | None,
         context: ExecutionContext,
+        *,
+        task_id: UUID | None = None,
+        resume: Trajectory | None = None,
     ) -> None:
         self.storage = storage
-        self.started = time.monotonic()
+        self.started = time.monotonic() - (resume.runtime_seconds if resume is not None else 0)
+        if resume is not None:
+            if (
+                resume.model != model.identity
+                or resume.model_provenance != model.provenance
+                or resume.prompt_sha256 != model.prompt_sha256
+                or resume.environment.execution != context.policy
+            ):
+                raise ValueError("The original model or execution policy has changed.")
+            self.trajectory = resume.model_copy(deep=True)
+            self.trajectory.termination_reason = None
+            self.path: Path | None = None
+            self._checkpoint(state)
+            return
         self.trajectory = Trajectory(
-            trajectory_id=uuid4(),
+            trajectory_id=task_id or uuid4(),
             task=state.task,
             benchmark_task_id=state.task.benchmark_task_id,
             trial_seed=state.task.trial_seed,
@@ -33,6 +50,7 @@ class Recorder:
             started_at=datetime.now(UTC),
             model=model.identity,
             model_provenance=model.provenance,
+            prompt_sha256=model.prompt_sha256,
             configuration=config.model_copy(deep=True),
             environment=RunEnvironment(
                 platform=platform.platform(),

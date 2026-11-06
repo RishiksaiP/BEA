@@ -1,0 +1,6 @@
+model:
+  provider: llama
+  model_id: bea-base
+  allowed_models: [bea-qwen3-8b-abliterated]
+  model_file: .cache/models/Huihui-Qwen3-8B-abliterated-v2.Q4_K_M.gguf
+  endpoint: http://127.0.0.1:11809

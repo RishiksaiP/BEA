@@ -1,4 +1,5 @@
 default_model: bea-qwen3-8b-abliterated
+allowed_models: [bea-qwen3-8b-abliterated]
 models:
   - model_id: bea-qwen3-8b-abliterated
     alias: bea-base

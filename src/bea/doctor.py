@@ -11,7 +11,7 @@ from tempfile import TemporaryFile
 from bea.core.config import Config
 from bea.execution.docker_cli import sandbox_status
 from bea.models.base import ModelError
-from bea.models.qwen import attest_model
+from bea.runtime import model_provenance
 
 
 def _probe(argv: list[str], timeout: int = 5) -> str:
@@ -85,7 +85,7 @@ def diagnose(config: Config) -> tuple[list[str], bool]:
         lines.append("Model mock (deterministic, no accelerator required)")
     else:
         try:
-            provenance = attest_model(config.model)
+            provenance = model_provenance(config.model)
         except (ModelError, ValueError) as error:
             lines.append(str(error))
             model_ok = False
@@ -94,11 +94,12 @@ def diagnose(config: Config) -> tuple[list[str], bool]:
             lines.extend(
                 [
                     f"Model {provenance.model_id} ({provenance.role})",
-                    f"Ollama {artifact.ollama_tag} ({artifact.quantization})",
+                    f"Runtime {provenance.runtime} ({artifact.quantization})",
                     f"Pinned GGUF SHA-256 {artifact.sha256}",
-                    f"Installed manifest SHA-256 {provenance.ollama_manifest_sha256}",
                 ]
             )
+            if provenance.ollama_manifest_sha256:
+                lines.append(f"Installed manifest SHA-256 {provenance.ollama_manifest_sha256}")
     lines.append(f"Ollama CLI {shutil.which('ollama') or 'unavailable'}")
     process_status = "enabled" if config.execution.scope.trusted_processes else "disabled"
     lines.append(f"Trusted local subprocesses {process_status}")

@@ -1,6 +1,7 @@
 /.env
 /.venv/
 /.cache/
+/.bea/
 /models/
 /logs/
 /dist/

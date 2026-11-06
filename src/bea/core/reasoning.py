@@ -3,6 +3,10 @@
 import hashlib
 import re
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from bea.trajectories.models import TrajectoryStep
 
 from bea.core.config import ReasoningConfig
 from bea.core.decision import Proposal
@@ -67,6 +71,23 @@ class WorldTracker:
         self.test_results: set[str] = set()
         self.failures: set[tuple[FailureType, int | None]] = set()
         self.witnesses: set[tuple[str, EvidenceSource, str]] = set()
+
+    def restore(self, state: AgentState, steps: list["TrajectoryStep"]) -> None:
+        for step in steps:
+            if step.dispatched and step.action is not None:
+                self.facts.add(("tool", step.action.tool, _signature(step.observation)))
+            if step.verification is not None:
+                observed = step.verification.observation
+                if observed.exit_code is not None or observed.signal is not None:
+                    signature = _signature(observed)
+                    self.facts.add(("verifier", "Independent verifier", signature))
+                    self.test_results.add(signature)
+            if step.failure_type:
+                self.failures.add((step.failure_type, step.observation.exit_code))
+        for idea in state.hypotheses:
+            for evidence in (*idea.supporting_evidence, *idea.contradicting_evidence):
+                if evidence.source in ("tool", "verifier"):
+                    self.witnesses.add((idea.id, evidence.source, evidence.excerpt))
 
     def select(self, state: AgentState, decision: Proposal) -> None:
         if self.policy is not None and not self.policy.hypotheses:

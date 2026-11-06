@@ -1,6 +1,7 @@
 """Qwen inference over Ollama's local structured-output API."""
 
 import asyncio
+import hashlib
 import json
 import re
 from copy import deepcopy
@@ -316,9 +317,13 @@ class QwenModel(ModelBackend):
         root = backend.context.policy.workspace
         self.workspace_paths = (str(root), str(root).replace("\\", "\\\\"), root.as_posix())
         self.provenance = provenance
-        self.identity = (
-            f"ollama:{provenance.inference_artifact.ollama_tag}@{provenance.ollama_manifest_sha256}"
-        )
+        if provenance.runtime == "llama-server":
+            self.identity = (
+                f"llama-server:{provenance.model_id}@{provenance.inference_artifact.sha256}"
+            )
+        else:
+            tag = provenance.inference_artifact.ollama_tag
+            self.identity = f"ollama:{tag}@{provenance.ollama_manifest_sha256}"
         available = registry.available(backend)
         if not available:
             raise ValueError("No tools are available in the configured execution scope.")
@@ -348,6 +353,9 @@ class QwenModel(ModelBackend):
 
         self.system_prompt = system_prompt("agent_system.txt", self.schema)
         self.action_prompt = system_prompt("action_system.txt", self.action_schema)
+        self.prompt_sha256 = hashlib.sha256(
+            (self.system_prompt + "\n" + self.action_prompt).encode()
+        ).hexdigest()
 
     def _format_for(self, state: AgentState) -> dict[str, Any]:
         if state.active_hypothesis is None or state.observations:
@@ -361,8 +369,7 @@ class QwenModel(ModelBackend):
             }
         return schema
 
-    async def generate_action(self, state: AgentState) -> str:
-        # Raw generation uses Qwen3's non-thinking prefix and avoids the GGUF chat parser.
+    def render(self, state: AgentState) -> tuple[str, str, dict[str, Any]]:
         policy = self.reasoning
         active = (
             policy is not None and not policy.legacy and state.task.evaluation_strategy != "simple"
@@ -381,11 +388,16 @@ class QwenModel(ModelBackend):
         system = (self.action_prompt if active else self.system_prompt).replace("<", r"\u003c")
         self.context_bytes += len(context.encode("utf-8"))
         self.decisions += 1
+        return system, context, self.action_schema if active else self._format_for(state)
+
+    async def generate_action(self, state: AgentState) -> str:
+        # Raw generation uses Qwen3's non-thinking prefix and avoids the GGUF chat parser.
+        system, context, schema = self.render(state)
         payload = {
             "model": self.provenance.inference_artifact.ollama_tag,
             "stream": False,
             "raw": True,
-            "format": self.action_schema if active else self._format_for(state),
+            "format": schema,
             "prompt": (
                 f"<|im_start|>system\n{system}<|im_end|>\n"
                 f"<|im_start|>user\n{context}<|im_end|>\n"

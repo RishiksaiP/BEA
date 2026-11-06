@@ -6,7 +6,7 @@ Beatrice Engine for Autonomy is an experimental local autonomous cybersecurity r
 
 ## BEA 0.2C
 
-BEA tracks observed facts, open questions, and competing hypotheses while it runs bounded tasks. Autonomous runs default to Docker isolation and the pinned abliterated Qwen3-8B foundation. Use `--model mock` for deterministic runs without a GPU or model download.
+BEA tracks observed facts, open questions, and competing hypotheses while it runs bounded tasks. Managed runs require an operator engagement and use the trusted Docker profile. Live inference accepts only allowlisted, hash-pinned abliterated checkpoints. Use `--model mock` for deterministic runs without a GPU or model download.
 
 ## Architecture
 
@@ -23,21 +23,25 @@ uv run --locked bea sandbox status
 uv run --locked bea doctor --model mock
 ```
 
-The default local model is Huihui-Qwen3-8B-abliterated-v2 Q4_K_M, a roughly 5 GB GGUF for inference through Ollama. Start Ollama on loopback in local-only mode (`OLLAMA_NO_CLOUD=1`). The installation guide covers the pinned artifact and the separate Safetensors training checkpoint. [Model setup and provenance](docs/models.md)
+The local model is Huihui-Qwen3-8B-abliterated-v2 Q4_K_M. The native configuration uses a single-slot loopback llama-server and an explicit GGUF path. The existing Ollama configuration also accepts the pinned checkpoint. [Native setup](docs/phase1.md) · [Model provenance](docs/models.md)
 
 ## Running BEA
 
-Place a Python project with a test suite in a dedicated, secret-free directory. A zero exit from the operator's `--verify` command produces `COMMAND_PASSED`. `VERIFIED_SUCCESS` requires a trusted task manifest and its full verification gates.
+Place a trusted project in a dedicated, secret-free directory and authorize its exact path in an engagement manifest. A zero exit from the allowlisted `--verify` command produces `COMMAND_PASSED`. Packaged `--case` tasks can produce `VERIFIED_SUCCESS` through their trusted gates.
 
 ```sh
-uv run --locked bea run --backend docker --config configs/models/qwen3_8b.yaml --workspace workspace/my-project --verify "pytest -q" "Fix the failing tests"
+uv run --locked bea run --engagement configs/engagement.example.yaml --config configs/models/llama.example.yaml --approve write --task "Fix the failing tests" --verify "pytest -q"
+uv run --locked bea status
+uv run --locked bea resume TASK_ID
+uv run --locked bea cancel TASK_ID
+uv run --locked bea audit verify
 uv run --locked bea tools
 uv run --locked bea version
 ```
 
-`--verify` is parsed as argv with POSIX-style quoting and launched without a shell. The default mock CLI performs a deterministic directory listing. Use the demo to exercise a full mock repair.
+`--verify` is parsed as exact argv and launched inside Docker. SQLite stores scoped task history, evidence, and verified summaries. Use `--pause-after` to stop at a completed checkpoint.
 
-To work with trusted code on the host, explicitly select `--backend local --trust-workspace`. To inspect local development readiness, use `bea doctor --config configs/environments/local.yaml`.
+The repository's fixture-only development demo retains an explicit local backend. Managed `bea run` accepts the Docker profile.
 
 ## Running the demo
 
@@ -56,7 +60,7 @@ uv run --locked bea eval recovery --ablate --trials 3 --jobs 4
 uv run --locked bea eval replay logic --workspace workspace/my-project
 ```
 
-The benchmark compares the simple loop, the original structured loop, and the action-first structured loop on eight repair cases and one immutable control. All arms share the selected model, seeds, tools, step limit, task wording, and Docker verifier. The action-first policy uses a compact prompt and optional hypothesis annotations. Use `--arm` to select individual arms or `--ablate` to test each policy component against the full action-first version. Select the official Qwen control with `--model qwen-official-baseline`. The runner saves `table.txt`, `trials.jsonl`, and `summary.json`. Control trials are reported separately from repair success rates.
+The benchmark compares three reasoning loops on eight repair cases and one immutable control. All arms share the selected abliterated model, seeds, tools, step limit, task wording, and Docker verifier. Use `--arm` to select individual arms or `--ablate` to test policy components. With llama-server, use `--jobs 1`. The runner saves `table.txt`, `trials.jsonl`, and `summary.json`. Control trials are reported separately from repair success rates.
 
 The benchmark and replay commands use controller-owned manifests. The oracle copies declared artifacts into read-only snapshots, mounts a read-only driver, and runs candidate workers without workspace startup hooks. The controller evaluates basic checks, hidden checks, boundary cases, and invariants. A second fresh sandbox must pass the full suite and a replay holdout. Sensitive workspace files trigger an additional clean pass. The runner independently re-audits each accepted artifact before counting it.
 

@@ -17,8 +17,17 @@ from bea.core.world import (
     Unknown,
 )
 
-ToolName = Literal["files", "shell", "python", "git"]
-RunStatus = Literal["running", "success", "command_passed", "failure", "interrupted"]
+ToolName = Literal["files", "shell", "python", "git", "memory"]
+RunStatus = Literal[
+    "running",
+    "success",
+    "command_passed",
+    "failure",
+    "interrupted",
+    "blocked",
+    "cancelled",
+    "timed_out",
+]
 
 
 class Task(BaseModel, frozen=True):

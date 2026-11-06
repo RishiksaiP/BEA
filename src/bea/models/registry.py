@@ -38,7 +38,9 @@ class ModelProvenance(RegistryRecord):
     revision: Revision
     abliterated: bool
     inference_artifact: InferenceArtifact
-    ollama_manifest_sha256: Sha256
+    ollama_manifest_sha256: Sha256 | None = None
+    runtime: Literal["ollama", "llama-server"] = "ollama"
+    chat_template_sha256: Sha256 | None = None
     context_length: Annotated[int, Field(gt=0)]
 
 
@@ -70,6 +72,7 @@ class RegisteredModel(RegistryRecord):
 
 class ModelRegistry(RegistryRecord):
     default_model: str
+    allowed_models: tuple[str, ...]
     models: tuple[RegisteredModel, ...]
 
     @model_validator(mode="after")
@@ -82,6 +85,12 @@ class ModelRegistry(RegistryRecord):
         )
         if default is None or default.role != "training_foundation":
             raise ValueError("The registry default must be the abliterated training foundation.")
+        abliterated = {model.model_id for model in self.models if model.abliterated}
+        if (
+            self.default_model not in self.allowed_models
+            or not set(self.allowed_models) <= abliterated
+        ):
+            raise ValueError("The model allowlist must contain only abliterated registry IDs.")
         return self
 
     def resolve(self, selector: str | None = None) -> RegisteredModel:

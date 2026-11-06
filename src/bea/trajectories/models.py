@@ -90,6 +90,7 @@ class TrajectoryStep(BaseModel):
     progress: Progress = Field(default_factory=Progress)
     action_scores: tuple[ActionScore, ...] = ()
     repeated_action: bool = False
+    dispatched: bool | None = None
 
 
 class Trajectory(BaseModel):
@@ -99,6 +100,7 @@ class Trajectory(BaseModel):
     started_at: datetime
     model: str
     model_provenance: ModelProvenance | None = None
+    prompt_sha256: str | None = None
     configuration: Config
     environment: RunEnvironment
     steps: list[TrajectoryStep] = []
