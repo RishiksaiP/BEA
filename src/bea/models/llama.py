@@ -5,6 +5,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+from time import perf_counter
 from typing import Any
 
 import httpx
@@ -12,7 +13,7 @@ from pydantic import BaseModel, ValidationError
 
 from bea.core.config import ModelConfig
 from bea.core.state import AgentState
-from bea.models.base import ModelError
+from bea.models.base import InferenceTiming, ModelError
 from bea.models.qwen import QwenModel
 from bea.models.registry import ModelProvenance
 
@@ -112,10 +113,17 @@ class Choice(BaseModel):
     text: str
 
 
+class NativeTiming(BaseModel):
+    prompt_ms: float | None = None
+    prompt_n: int | None = None
+    predicted_ms: float | None = None
+
+
 class Completion(BaseModel):
     model: str
     usage: Usage
     choices: list[Choice]
+    timings: NativeTiming | None = None
 
 
 async def _post(client: httpx.AsyncClient, path: str, payload: dict[str, Any]) -> bytes:
@@ -136,6 +144,7 @@ async def _post(client: httpx.AsyncClient, path: str, payload: dict[str, Any]) -
 
 class LlamaModel(QwenModel):
     async def generate_action(self, state: AgentState) -> str:
+        self.last_timing = None
         system, context, schema = self.render(state)
         prompt = (
             f"<|im_start|>system\n{system}<|im_end|>\n"
@@ -152,6 +161,7 @@ class LlamaModel(QwenModel):
                     timeout=None,
                 ) as client,
             ):
+                started = perf_counter()
                 tokens = json.loads(
                     await _post(
                         client,
@@ -163,6 +173,7 @@ class LlamaModel(QwenModel):
                         },
                     )
                 )["tokens"]
+                tokenize_ms = (perf_counter() - started) * 1000
                 if not isinstance(tokens, list):
                     raise ModelError("llama-server returned an invalid token count.")
                 available = self.provenance.context_length - len(tokens) - 32
@@ -180,6 +191,7 @@ class LlamaModel(QwenModel):
                         "seed": self.config.seed,
                         "stop": ["<|im_end|>", "<|endoftext|>"],
                         "stream": False,
+                        "timings_per_token": True,
                     },
                 )
             result = Completion.model_validate_json(data)
@@ -187,6 +199,16 @@ class LlamaModel(QwenModel):
                 raise ModelError("llama-server returned an unexpected model or completion count.")
             self.input_tokens += result.usage.prompt_tokens
             self.output_tokens += result.usage.completion_tokens
+            timing = result.timings
+            self.last_timing = InferenceTiming(
+                context_bytes=len(context.encode()),
+                prompt_tokens=result.usage.prompt_tokens,
+                generated_tokens=result.usage.completion_tokens,
+                tokenize_ms=tokenize_ms,
+                prefill_ms=timing.prompt_ms if timing else None,
+                prefill_tokens=timing.prompt_n if timing else None,
+                decode_ms=timing.predicted_ms if timing else None,
+            )
             return result.choices[0].text
         except (httpx.HTTPError, TimeoutError, ValidationError, ValueError, KeyError) as error:
             raise ModelError("llama-server inference failed or returned invalid data.") from error

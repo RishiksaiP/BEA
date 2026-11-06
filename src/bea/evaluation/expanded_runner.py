@@ -74,7 +74,9 @@ def _positive_claims(case: ExpandedCase, trajectory: Trajectory) -> tuple[str, .
             artifact.path == case.oracle.entry for artifact in step.observation.artifacts
         ):
             continue
-        content = args.get("text")
+        content = (
+            step.observation.stdout if args.get("operation") == "write_json" else args.get("text")
+        )
         if not isinstance(content, str):
             continue
         try:

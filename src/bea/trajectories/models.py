@@ -9,8 +9,9 @@ from pydantic import BaseModel, Field, model_validator
 
 from bea.core.actions import Action
 from bea.core.config import Config
+from bea.core.contracts import ArtifactStatus
 from bea.core.observations import Artifact, Failure, Observation, VerificationResult
-from bea.core.state import ActionScore, AgentState, RunStatus, Task
+from bea.core.state import ActionScore, AgentState, AttemptCounts, RunStatus, Task
 from bea.core.world import (
     EvidenceRelationship,
     Fact,
@@ -23,6 +24,7 @@ from bea.core.world import (
     Unknown,
 )
 from bea.execution.policy import ExecutionPolicy
+from bea.models.base import InferenceTiming
 from bea.models.registry import ModelProvenance
 
 
@@ -50,6 +52,8 @@ class StateSnapshot(BaseModel):
     failures: int
     artifacts: dict[str, Artifact]
     status: RunStatus
+    attempts: AttemptCounts | None = None
+    artifact_contract: ArtifactStatus | None = None
 
     @classmethod
     def capture(cls, state: AgentState) -> "StateSnapshot":
@@ -68,7 +72,17 @@ class StateSnapshot(BaseModel):
             failures=state.failures,
             artifacts=dict(state.artifacts),
             status=state.status,
+            attempts=state.counts(),
+            artifact_contract=state.artifact_status,
         )
+
+
+class StepTiming(BaseModel, frozen=True):
+    inference_ms: float
+    tool_ms: float
+    preflight_ms: float
+    verification_ms: float
+    native: InferenceTiming | None = None
 
 
 class TrajectoryStep(BaseModel):
@@ -91,6 +105,7 @@ class TrajectoryStep(BaseModel):
     action_scores: tuple[ActionScore, ...] = ()
     repeated_action: bool = False
     dispatched: bool | None = None
+    timing: StepTiming | None = None
 
 
 class Trajectory(BaseModel):

@@ -13,8 +13,10 @@ from urllib.parse import urlsplit
 from pydantic import BaseModel, ValidationError
 
 from bea.core.config import ModelConfig, ReasoningConfig
+from bea.core.contracts import RetryLimit
 from bea.core.decision import Decision, NextAction
 from bea.core.state import AgentState
+from bea.core.world import FailureType
 from bea.execution.base import ExecutionBackend
 from bea.models.base import ModelBackend, ModelError
 from bea.models.registry import ModelProvenance
@@ -233,7 +235,36 @@ def _compact_context(state: AgentState) -> dict[str, Any]:
             for path, item in state.recent_files.items()
             if observation is None or path != observation.path
         }
-        facts["completion"] = f"Write the requested artifact to {state.task.verify_artifact}."
+        facts["completion"] = {
+            "artifact": state.task.verify_artifact,
+            "written": state.task.verify_artifact in state.artifacts,
+            "verified": bool(verification and verification.passed),
+        }
+    if state.artifact_status:
+        facts["completion"] = state.artifact_status.model_dump(exclude={"evidence"})
+    if state.task.public_contract:
+        contract = state.task.public_contract
+        if contract.kind == "python_test":
+            facts["public_contract"] = {
+                "entry": "def check(implementation):",
+                "allowed_imports": contract.allowed_imports,
+                "test": "Use built-in assertions against the supplied callable. Return None.",
+            }
+        facts["attempt_budget"] = state.counts().model_dump()
+    if file_evidence and file_evidence.path and file_evidence.path.casefold().endswith(".json"):
+        if file_evidence.path in state.original_json_keys:
+            facts["preserve_json_keys"] = state.original_json_keys[file_evidence.path]
+        limit = RetryLimit.declared(state.task.description)
+        if limit:
+            facts["configuration_attempt_limit"] = limit.model_dump()
+            facts["attempt_budget"] = state.counts().model_dump()
+    if state.failed_reads and (
+        state.task.verify_artifact is not None
+        or (
+            file_evidence and file_evidence.path and file_evidence.path.casefold().endswith(".json")
+        )
+    ):
+        facts["unavailable_files"] = state.failed_reads
     return {
         "task": state.task.description,
         "goal": state.current_goal if state.current_goal != state.task.description else None,
@@ -267,7 +298,11 @@ def _compact_context(state: AgentState) -> dict[str, Any]:
 
 
 def _tool_schema(
-    available: list[Tool[Any]], decision: type[BaseModel], *, hypotheses: bool = True
+    available: list[Tool[Any]],
+    decision: type[BaseModel],
+    *,
+    hypotheses: bool = True,
+    json_writes: bool = True,
 ) -> dict[str, Any]:
     schema = decision.model_json_schema()
     definitions: dict[str, Any] = schema.pop("$defs", {})
@@ -290,7 +325,15 @@ def _tool_schema(
     variants: list[dict[str, Any]] = []
     for tool in available:
         argument_schema = tool.arguments.json_schema()
-        definitions.update(argument_schema.pop("$defs", {}))
+        tool_defs = argument_schema.pop("$defs", {})
+        if tool.name == "files" and not json_writes and "WriteJson" in tool_defs:
+            for name in ("WriteJson", "JsonField"):
+                tool_defs.pop(name)
+            argument_schema["oneOf"] = [
+                item for item in argument_schema["oneOf"] if item["$ref"] != "#/$defs/WriteJson"
+            ]
+            argument_schema["discriminator"]["mapping"].pop("write_json")
+        definitions.update(tool_defs)
         variants.append(
             {
                 **schema,
@@ -302,6 +345,30 @@ def _tool_schema(
             }
         )
     return {"$defs": definitions, **(variants[0] if len(variants) == 1 else {"oneOf": variants})}
+
+
+def _artifact_schema(
+    schema: dict[str, Any], choices: tuple[str, ...], paths: tuple[str, ...]
+) -> dict[str, Any]:
+    variant = next(
+        (
+            branch
+            for branch in schema.get("oneOf", [schema])
+            if branch["properties"]["tool"]["enum"] == ["files"]
+        ),
+        None,
+    )
+    if variant is None or any(choice not in schema.get("$defs", {}) for choice in choices):
+        return schema
+    scoped = deepcopy({**variant, "$defs": schema["$defs"]})
+    arguments = scoped["properties"]["arguments"]
+    arguments["oneOf"] = [{"$ref": f"#/$defs/{choice}"} for choice in choices]
+    arguments.pop("discriminator", None)
+    if "reason" in scoped["properties"]:
+        scoped["properties"]["reason"]["maxLength"] = 160
+    for name in choices:
+        scoped["$defs"][name]["properties"]["path"] = {"type": "string", "enum": list(paths)}
+    return scoped
 
 
 class QwenModel(ModelBackend):
@@ -335,15 +402,27 @@ class QwenModel(ModelBackend):
         available = registry.available(backend)
         if not available:
             raise ValueError("No tools are available in the configured execution scope.")
-        self.schema = _tool_schema(available, Decision)
+        self.schema = _tool_schema(available, Decision, json_writes=False)
         self.action_schema = _tool_schema(
             available, NextAction, hypotheses=reasoning is None or reasoning.hypotheses
         )
-        catalog = {tool.name: tool.description for tool in available}
+        self.general_schema = _tool_schema(
+            available,
+            NextAction,
+            hypotheses=reasoning is None or reasoning.hypotheses,
+            json_writes=False,
+        )
+        catalog: dict[str, str] = {tool.name: tool.description for tool in available}
+        general_catalog = catalog.copy()
+        if "files" in general_catalog:
+            general_catalog["files"] = (
+                "List a directory, read or write a UTF-8 file, or search one file."
+            )
         self.available_tools = tuple(catalog)
         scope = backend.scope
+        self.writable_paths = scope.writable_paths
+        self.protected_paths = scope.protected_paths
         catalog_lines = (
-            f"Available tools {json.dumps(catalog)}",
             f"Exact shell argv allowlist {json.dumps(scope.allowed_commands)}",
             f"Approved Python scripts {json.dumps(scope.allowed_scripts)}",
             f"Paths protected against file writes {json.dumps(scope.protected_paths)}",
@@ -354,20 +433,36 @@ class QwenModel(ModelBackend):
             ),
         )
 
-        def system_prompt(name: str, schema: dict[str, Any]) -> str:
-            prompt = files("bea").joinpath(f"prompts/{name}").read_text(encoding="utf-8")
+        def system_prompt(prompt: str, schema: dict[str, Any], descriptions: dict[str, str]) -> str:
             return "\n".join(
                 (
                     prompt,
+                    f"Available tools {json.dumps(descriptions)}",
                     *catalog_lines,
                     f"Action schema {json.dumps(schema, separators=(',', ':'))}",
                 )
             )
 
-        self.system_prompt = system_prompt("agent_system.txt", self.schema)
-        self.action_prompt = system_prompt("action_system.txt", self.action_schema)
+        prompt_root = files("bea").joinpath("prompts")
+        agent_prompt = prompt_root.joinpath("agent_system.txt").read_text(encoding="utf-8")
+        general_prompt = prompt_root.joinpath("action_system.txt").read_text(encoding="utf-8")
+        artifact_prompt = prompt_root.joinpath("artifact_system.txt").read_text(encoding="utf-8")
+        json_tool = " For a flat JSON object, use write_json with typed key and value fields."
+        action_prompt = general_prompt + "\n" + artifact_prompt.format(json_tool=json_tool)
+        text_prompt = general_prompt + "\n" + artifact_prompt.format(json_tool="")
+        self.system_prompt = system_prompt(agent_prompt, self.schema, general_catalog)
+        self.action_prompt = system_prompt(action_prompt, self.action_schema, catalog)
+        self.general_prompt = system_prompt(general_prompt, self.general_schema, general_catalog)
+        self.text_artifact_prompt = system_prompt(text_prompt, self.general_schema, general_catalog)
         self.prompt_sha256 = hashlib.sha256(
-            (self.system_prompt + "\n" + self.action_prompt).encode()
+            "\n".join(
+                (
+                    self.system_prompt,
+                    self.action_prompt,
+                    self.general_prompt,
+                    self.text_artifact_prompt,
+                )
+            ).encode()
         ).hexdigest()
 
     def _format_for(self, state: AgentState) -> dict[str, Any]:
@@ -389,19 +484,70 @@ class QwenModel(ModelBackend):
         )
         compact = active and policy is not None and policy.compressed_context
         view = _compact_context(state) if compact else _context(state)
+        artifact = state.task.verify_artifact
+        last_file = state.file_evidence
+        destination = artifact or (last_file.path if last_file else None)
+        json_mode = destination is not None and destination.casefold().endswith(".json")
+        schema = (
+            (self.action_schema if json_mode else self.general_schema)
+            if active
+            else self._format_for(state)
+        )
         if active:
             view["available_tools"] = {
                 "names": self.available_tools,
                 "ranked_next": [s.operation for s in state.action_scores[:3]],
             }
+        latest = state.failure_history[-1] if state.failure_history else None
+        contract = state.task.public_contract
+        if (
+            compact
+            and artifact is not None
+            and self.writable_paths == (artifact,)
+            and "files" in self.available_tools
+            and (
+                (contract is not None and bool(state.observations))
+                or (
+                    latest is not None
+                    and latest.step == state.step_number - 1
+                    and latest.category == FailureType.REPEATED_ACTION
+                    and state.attempted_actions
+                    and state.attempted_actions[-1].arguments.get("operation")
+                    in ("read", "list", "search")
+                )
+            )
+        ):
+            needed = contract.sources if contract else self.protected_paths
+            seen = (
+                state.observed_sources
+                if contract and contract.kind == "report"
+                else state.recent_files
+            )
+            missing = tuple(
+                path for path in needed if path not in seen and path not in state.failed_reads
+            )
+            if missing:
+                view["next_requirement"] = {"inspect_remaining_inputs": missing}
+                schema = _artifact_schema(schema, ("ReadFile",), missing)
+            elif state.recent_files:
+                view["next_requirement"] = {"produce_or_correct_artifact": artifact}
+                options = ("WriteJson", "WriteFile") if json_mode else ("WriteFile",)
+                schema = _artifact_schema(schema, options, (artifact,))
         context = json.dumps(view, ensure_ascii=False, separators=(",", ":") if compact else None)
         for path in self.workspace_paths:
             context = context.replace(json.dumps(path, ensure_ascii=False)[1:-1], ".")
         context = context.replace("<", r"\u003c")
-        system = (self.action_prompt if active else self.system_prompt).replace("<", r"\u003c")
+        system = self.system_prompt
+        if active:
+            system = self.general_prompt
+            if json_mode:
+                system = self.action_prompt
+            elif artifact is not None:
+                system = self.text_artifact_prompt
+        system = system.replace("<", r"\u003c")
         self.context_bytes += len(context.encode("utf-8"))
         self.decisions += 1
-        return system, context, self.action_schema if active else self._format_for(state)
+        return system, context, schema
 
     async def generate_action(self, state: AgentState) -> str:
         # Raw generation uses Qwen3's non-thinking prefix and avoids the GGUF chat parser.

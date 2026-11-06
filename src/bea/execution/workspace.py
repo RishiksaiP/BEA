@@ -11,6 +11,7 @@ from tempfile import NamedTemporaryFile
 from time import monotonic
 
 from bea.core.config import ExecutionConfig
+from bea.core.contracts import ObservedSource
 from bea.core.observations import Artifact, Failure, Observation
 from bea.execution.base import ExecutionBackend, ExecutionContext, ExecutionError, GitOperation
 
@@ -108,19 +109,31 @@ class WorkspaceExecutionBackend(ExecutionBackend):
                 )
         return Observation(success=True, stdout=output.decode("utf-8"))
 
-    def _read(self, path: Path) -> tuple[str, bool]:
+    def _read(self, path: Path) -> tuple[str, bool, str | None]:
         with path.open("rb") as stream:
             data = stream.read(self.output_limit + 1)
         content = data[: self.output_limit].decode("utf-8", errors="replace")
-        return content, len(data) > self.output_limit
+        truncated = len(data) > self.output_limit
+        digest = (
+            hashlib.sha256(data).hexdigest() if not truncated and content.encode() == data else None
+        )
+        return content, truncated, digest
 
     async def read_file(self, path: str) -> Observation:
         started = monotonic()
-        content, truncated = self._read(self._path(path))
+        target = self._path(path)
+        content, truncated, digest = self._read(target)
+        source = (
+            ObservedSource(
+                path=target.relative_to(self.root).as_posix(), sha256=digest, text=content
+            )
+            if digest is not None
+            else None
+        )
         if truncated:
             content += "\n[output truncated]"
         return self.context.observe(
-            Observation(success=True, stdout=content), "controller", started, "."
+            Observation(success=True, stdout=content, source=source), "controller", started, "."
         )
 
     async def write_file(self, path: str, text: str) -> Observation:
@@ -165,7 +178,7 @@ class WorkspaceExecutionBackend(ExecutionBackend):
     async def search_text(self, path: str, query: str) -> Observation:
         started = monotonic()
         target = self._path(path)
-        content, truncated = self._read(target)
+        content, truncated, _ = self._read(target)
 
         def matches() -> Iterable[str]:
             for index, line in enumerate(content.splitlines(), start=1):

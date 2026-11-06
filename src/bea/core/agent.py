@@ -1,8 +1,10 @@
 """Bounded action, execution, verification, and recording loop."""
 
+import hashlib
 import logging
 from dataclasses import dataclass
 from pathlib import Path
+from time import perf_counter
 from typing import Protocol
 from uuid import UUID
 
@@ -10,6 +12,7 @@ from pydantic import ValidationError
 
 from bea.core.actions import Action, validation_details
 from bea.core.config import Config
+from bea.core.contracts import ArtifactStatus, RetryLimit, configuration_preflight, preflight
 from bea.core.decision import Decision, NextAction, Proposal
 from bea.core.observations import Failure, Observation, VerificationResult, VerificationVerdict
 from bea.core.planning import rank_actions, remember
@@ -18,7 +21,7 @@ from bea.core.state import AgentState, Task
 from bea.execution.base import ExecutionBackend, ExecutionError
 from bea.models.base import ModelBackend, ModelError
 from bea.tools.registry import ToolRegistry
-from bea.trajectories.models import StateSnapshot, Trajectory, TrajectoryStep
+from bea.trajectories.models import StateSnapshot, StepTiming, Trajectory, TrajectoryStep
 from bea.trajectories.recorder import Recorder
 from bea.trajectories.storage import TrajectoryStorage
 from bea.verification.base import Verifier
@@ -47,6 +50,8 @@ class Attempt:
     decision: Proposal | None = None
     tool_key: tuple[str, bytes] | None = None
     repeated: bool = False
+    inference_ms: float = 0
+    tool_ms: float = 0
 
 
 class RepetitionGuard:
@@ -107,6 +112,7 @@ class Agent:
         world: WorldTracker,
     ) -> Attempt:
         policy = world.policy
+        started = perf_counter()
         try:
             raw = await self.model.generate_action(state)
         except ModelError as error:
@@ -118,8 +124,10 @@ class Agent:
                     stderr=str(error),
                     failure=Failure.MODEL_ERROR,
                 ),
+                inference_ms=(perf_counter() - started) * 1000,
             )
 
+        inference_ms = (perf_counter() - started) * 1000
         if len(raw) > MAX_MODEL_RESPONSE:
             return Attempt(
                 raw[:MAX_MODEL_RESPONSE],
@@ -129,6 +137,7 @@ class Agent:
                     stderr="Model output exceeded the response limit.",
                     failure=Failure.MALFORMED_ACTION,
                 ),
+                inference_ms=inference_ms,
             )
         try:
             decision = (
@@ -145,6 +154,7 @@ class Agent:
                     stderr=validation_details(error),
                     failure=Failure.MALFORMED_ACTION,
                 ),
+                inference_ms=inference_ms,
             )
         action = decision.action()
         try:
@@ -162,6 +172,7 @@ class Agent:
                     else Failure.INVALID_TOOL,
                 ),
                 decision=decision,
+                inference_ms=inference_ms,
             )
         repeated = guard.repeated(decision.hypothesis_id, tool.key)
         if repeated and (policy is None or policy.repetition_guard):
@@ -176,9 +187,11 @@ class Agent:
                 ),
                 decision=decision,
                 repeated=True,
+                inference_ms=inference_ms,
             )
         if self.journal is not None:
             self.journal.before_action(state.step_number, *tool.key)
+        started = perf_counter()
         try:
             observation = await tool.execute()
         except ExecutionError as error:
@@ -191,6 +204,8 @@ class Agent:
                     failure=error.failure,
                 ),
                 decision=decision,
+                inference_ms=inference_ms,
+                tool_ms=(perf_counter() - started) * 1000,
             )
         except (OSError, UnicodeError) as error:
             observation = Observation(success=False, stderr=str(error), failure=Failure.TOOL_ERROR)
@@ -202,6 +217,51 @@ class Agent:
             decision=decision,
             tool_key=tool.key,
             repeated=repeated,
+            inference_ms=inference_ms,
+            tool_ms=(perf_counter() - started) * 1000,
+        )
+
+    def _preflight(self, state: AgentState, attempt: Attempt) -> ArtifactStatus | None:
+        contract = state.task.public_contract
+        path = (
+            state.task.verify_artifact
+            if contract
+            else next(
+                (
+                    item.path
+                    for item in attempt.observation.artifacts
+                    if item.path in state.original_json_keys
+                ),
+                None,
+            )
+        )
+        if path is None or attempt.action is None:
+            return None
+        artifact = next((item for item in attempt.observation.artifacts if item.path == path), None)
+        if artifact is None:
+            return None
+        arguments = attempt.action.arguments
+        content = (
+            attempt.observation.stdout
+            if arguments.get("operation") == "write_json"
+            else arguments.get("text")
+        )
+        if (
+            not isinstance(content, str)
+            or hashlib.sha256(content.encode()).hexdigest() != artifact.sha256
+        ):
+            return ArtifactStatus(
+                path=path,
+                stage="contract_error",
+                errors=("Rewrite the artifact through the file tool.",),
+            )
+        if contract is not None:
+            return preflight(contract, path, content, state.observed_sources)
+        return configuration_preflight(
+            path,
+            content,
+            state.original_json_keys[path],
+            RetryLimit.declared(state.task.description),
         )
 
     async def _verify(self, state: AgentState, attempt: Attempt) -> VerificationResult | None:
@@ -264,7 +324,10 @@ class Agent:
         start = len(resume.steps) if resume is not None else 0
         if resume is not None:
             world.restore(state, resume.steps)
+            state.failed_attempts = state.retries_after_failure = 0
+            state.previous_attempt_failed = False
             for prior in resume.steps:
+                state.record_attempt(prior.failure is not None)
                 if prior.action is None or not prior.dispatched:
                     continue
                 try:
@@ -295,7 +358,26 @@ class Agent:
                 if policy is not None and attempt.dispatched and attempt.action is not None:
                     remember(state, attempt.action, attempt.observation)
                 previous_verification = state.verification
-                verification = await self._verify(state, attempt)
+                started = perf_counter()
+                contract = self._preflight(state, attempt)
+                preflight_ms = (perf_counter() - started) * 1000
+                if contract:
+                    state.artifact_status = contract
+                started = perf_counter()
+                verification = (
+                    None
+                    if contract and contract.stage == "contract_error"
+                    else await self._verify(state, attempt)
+                )
+                verification_ms = (perf_counter() - started) * 1000
+                if contract and verification:
+                    state.artifact_status = contract.model_copy(
+                        update={
+                            "stage": "verified"
+                            if state.status == "success"
+                            else ("ready" if verification.passed else "rejected"),
+                        }
+                    )
                 verification_changed = (
                     previous_verification is not None
                     and verification is not None
@@ -308,6 +390,8 @@ class Agent:
                     )
                 guard.record(attempt, artifact_changed or verification_changed)
                 failure = attempt.observation.failure
+                if contract and contract.errors:
+                    failure = failure or Failure.VERIFICATION_FAILED
                 if verification is not None and not verification.passed:
                     verification_failure = verification.observation.failure
                     if verification_failure == Failure.SANDBOX_ERROR:
@@ -318,6 +402,7 @@ class Agent:
                         failure = failure or verification_failure
                     else:
                         failure = failure or Failure.VERIFICATION_FAILED
+                state.record_attempt(failure is not None)
                 assessment = world.update(
                     state,
                     attempt.decision,
@@ -375,6 +460,13 @@ class Agent:
                         action_scores=state.action_scores,
                         repeated_action=attempt.repeated,
                         dispatched=attempt.dispatched,
+                        timing=StepTiming(
+                            inference_ms=attempt.inference_ms,
+                            tool_ms=attempt.tool_ms,
+                            preflight_ms=preflight_ms,
+                            verification_ms=verification_ms,
+                            native=self.model.last_timing,
+                        ),
                         state_after=StateSnapshot.capture(state),
                     ),
                     state,

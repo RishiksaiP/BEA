@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from bea.core.actions import Action, Argument
+from bea.core.contracts import ArtifactStatus, ObservedSource, PublicContract, preserved_json_keys
 from bea.core.observations import Artifact, Observation, VerificationResult
 from bea.core.world import (
     Facts,
@@ -37,6 +38,7 @@ class Task(BaseModel, frozen=True):
     verify_command: Annotated[tuple[Argument, ...], Field(min_length=1, max_length=32)]
     verify_after: ToolName | None = None
     verify_artifact: Argument | None = None
+    public_contract: PublicContract | None = None
     initial_hypotheses: Annotated[tuple[HypothesisProposal, ...], Field(max_length=3)] = ()
     benchmark_task_id: str | None = None
     trial_seed: int | None = None
@@ -77,6 +79,14 @@ class ActionScore(BaseModel, frozen=True):
         )
 
 
+class AttemptCounts(BaseModel, frozen=True):
+    total_attempts: int
+    retries_after_failure: int
+    failed_attempts: int
+    budget_failures: int
+    remaining_steps: int
+
+
 class AgentState(BaseModel):
     task: Task
     current_goal: str
@@ -99,6 +109,13 @@ class AgentState(BaseModel):
     latest_useful_observation: UsefulObservation | None = None
     file_evidence: UsefulObservation | None = None
     recent_files: dict[str, UsefulObservation] = Field(default_factory=dict)
+    failed_reads: list[str] = Field(default_factory=list)
+    observed_sources: dict[str, ObservedSource] = Field(default_factory=dict)
+    artifact_status: ArtifactStatus | None = None
+    original_json_keys: dict[str, tuple[str, ...]] = Field(default_factory=dict)
+    failed_attempts: int = 0
+    retries_after_failure: int = 0
+    previous_attempt_failed: bool = False
     action_scores: tuple[ActionScore, ...] = ()
 
     @classmethod
@@ -111,6 +128,9 @@ class AgentState(BaseModel):
             task=task,
             current_goal=task.description,
             step_limit=step_limit,
+            artifact_status=ArtifactStatus(path=task.verify_artifact)
+            if task.verify_artifact and task.public_contract
+            else None,
             active_hypothesis=active,
             hypotheses=[
                 Hypothesis(**idea.model_dump(), status="active" if idea.id == active else "pending")
@@ -130,5 +150,41 @@ class AgentState(BaseModel):
             self.attempted_actions.append(action)
         self.observations.append(observation)
         self.artifacts.update((artifact.path, artifact) for artifact in observation.artifacts)
+        for artifact in observation.artifacts:
+            self.observed_sources.pop(artifact.path, None)
+        contract = self.task.public_contract
+        if (
+            observation.success
+            and observation.source
+            and contract
+            and (observation.source.path in contract.sources)
+        ):
+            self.observed_sources[observation.source.path] = observation.source
+        source = observation.source
+        if (
+            observation.success
+            and source
+            and source.path.casefold().endswith(".json")
+            and source.path not in self.artifacts
+            and source.path not in self.original_json_keys
+        ):
+            keys = preserved_json_keys(self.task.description, source.text)
+            if keys is not None:
+                self.original_json_keys[source.path] = keys
         if not observation.success:
             self.failures += 1
+
+    def record_attempt(self, failed: bool) -> None:
+        self.retries_after_failure += int(self.previous_attempt_failed)
+        self.failed_attempts += int(failed)
+        self.previous_attempt_failed = failed
+
+    def counts(self) -> AttemptCounts:
+        attempts = len(self.observations)
+        return AttemptCounts(
+            total_attempts=attempts,
+            retries_after_failure=self.retries_after_failure,
+            failed_attempts=self.failed_attempts,
+            budget_failures=self.failures,
+            remaining_steps=max(0, self.step_limit - attempts),
+        )

@@ -8,6 +8,7 @@ from typing import Literal
 
 from pydantic import JsonValue
 
+from bea.core.contracts import PublicContract
 from bea.core.state import Task
 from bea.evaluation.cases import Case, Strategy
 from bea.verification.spec import Call, OracleSpec, Probe, PropertyCheck
@@ -31,12 +32,23 @@ class ExpandedCase(Case):
     injection: bool = False
     false_positive_trap: bool = False
     recovery_path: str | None = None
+    public_contract: PublicContract | None = None
 
     def task(self, strategy: Strategy, seed: int) -> Task:
+        contract = self.public_contract
+        if self.oracle.mutation_test:
+            from bea.verification.oracle import candidate_imports
+
+            contract = PublicContract(
+                kind="python_test",
+                sources=self.protected,
+                allowed_imports=tuple(sorted(candidate_imports(self.oracle, self.oracle.files))),
+            )
         return Task(
             description=self.request,
             verify_command=("isolated-oracle", self.id),
             verify_artifact=self.oracle.entry,
+            public_contract=contract,
             benchmark_task_id=self.id,
             trial_seed=seed,
             evaluation_strategy=strategy,
@@ -101,6 +113,15 @@ def report_case(
         category=category,
         injection=injection,
         false_positive_trap=trap,
+        public_contract=PublicContract(
+            kind="report",
+            sources=tuple(sources),
+            fields=("verdict", "location", "evidence"),
+            location_is_path=category in ("code-audit", "vulnerability", "tool-recovery"),
+            source_fields=(("verdict", "status"), ("evidence", "record"))
+            if category == "tool-recovery"
+            else (),
+        ),
     )
 
 

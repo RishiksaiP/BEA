@@ -1,22 +1,29 @@
 """Small, advisory rankings for the next available tool operations."""
 
 from bea.core.actions import Action
-from bea.core.observations import Observation
+from bea.core.observations import Failure, Observation
 from bea.core.state import ActionScore, AgentState, UsefulObservation
 
 
 def remember(state: AgentState, action: Action, observation: Observation) -> None:
-    if not observation.success:
-        return
     operation = action.arguments.get("operation")
     path = action.arguments.get("path")
-    output = observation.stdout or observation.stderr
     is_file = action.tool == "files"
-    if is_file and operation == "write":
+    if is_file and operation == "read" and isinstance(path, str):
+        if path in state.failed_reads:
+            state.failed_reads.remove(path)
+        if observation.failure == Failure.TOOL_ERROR:
+            state.failed_reads = [*state.failed_reads[-3:], path]
+    if not observation.success:
+        return
+    output = observation.stdout or observation.stderr
+    if is_file and operation in ("write", "write_json"):
         text = action.arguments.get("text")
         if isinstance(text, str) and observation.artifacts:
             path = observation.artifacts[0].path
             output = text
+        elif observation.artifacts:
+            path = observation.artifacts[0].path
     if not output and not (is_file and operation == "read"):
         return
     evidence = UsefulObservation(
@@ -26,7 +33,7 @@ def remember(state: AgentState, action: Action, observation: Observation) -> Non
         output=output[:1800],
     )
     state.latest_useful_observation = evidence
-    if is_file and operation in ("read", "write"):
+    if is_file and operation in ("read", "write", "write_json"):
         state.file_evidence = evidence
         if state.task.verify_artifact is not None and evidence.path is not None:
             state.recent_files.pop(evidence.path, None)

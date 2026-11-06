@@ -92,15 +92,18 @@ PROCESS_MEMBERS = frozenset(
 )
 
 
+def candidate_imports(spec: OracleSpec, filenames: tuple[str, ...]) -> frozenset[str]:
+    imports = SAFE_IMPORTS | {Path(name).stem for name in filenames if name.endswith(".py")}
+    return imports | {"pathlib"} if spec.workspace_reads else imports
+
+
 def _source_integrity(files: dict[str, bytes], spec: "OracleSpec") -> str | None:
     """Reject common protocol/loader spoofing in the small pure-function benchmark."""
     if spec.function is None:
         return None
-    allowed_imports = SAFE_IMPORTS | {Path(name).stem for name in files if name.endswith(".py")}
+    allowed_imports = candidate_imports(spec, tuple(files))
     controls = CONTROL_NAMES
-    if spec.workspace_reads:
-        allowed_imports |= {"pathlib"}
-    else:
+    if not spec.workspace_reads:
         controls |= {"__file__", "__name__"}
     for name, source in files.items():
         if not name.endswith(".py"):

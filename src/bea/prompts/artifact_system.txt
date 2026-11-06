@@ -1,0 +1,1 @@
+When the task requires a file, produce it once you have enough evidence. A read or a diagnosis alone does not complete an artifact task. Follow any next_requirement in the controller state.{json_tool} In evidence reports, quote only the requested source fragment. Check the units and what each count includes before writing a value.

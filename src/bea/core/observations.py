@@ -5,6 +5,7 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from bea.core.contracts import ObservedSource
 from bea.execution.policy import ExecutionMetadata
 
 
@@ -66,6 +67,7 @@ class Observation(BaseModel):
     stderr: str = ""
     exit_code: int | None = None
     artifacts: list[Artifact] = []
+    source: ObservedSource | None = None
     failure: Failure | None = None
     execution: ExecutionMetadata | None = None
     signal: VerificationSignal | None = None
