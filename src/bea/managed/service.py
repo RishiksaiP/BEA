@@ -223,6 +223,12 @@ def execute(
             if previous and previous.final_outcome not in ("running", "interrupted"):
                 raise ValueError("Only interrupted tasks can resume.")
             binding = Binding.model_validate(raw)
+            # A stored binding predating Phase 1G must resume with its original behavior.
+            reasoning = binding.config.agent.reasoning
+            if "artifact_context_v2" not in reasoning.model_fields_set:
+                reasoning.artifact_context_v2 = False
+            if "artifact_validation_v2" not in reasoning.model_fields_set:
+                reasoning.artifact_validation_v2 = False
             if (
                 hashlib.sha256(binding.manifest_path.read_bytes()).hexdigest()
                 != binding.manifest_digest

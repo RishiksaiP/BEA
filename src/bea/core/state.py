@@ -7,6 +7,7 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 from bea.core.actions import Action, Argument
 from bea.core.contracts import ArtifactStatus, ObservedSource, PublicContract, preserved_json_keys
 from bea.core.observations import Artifact, Observation, VerificationResult
+from bea.core.testgen import TestDraftFeedback
 from bea.core.world import (
     Facts,
     Hypotheses,
@@ -112,6 +113,7 @@ class AgentState(BaseModel):
     failed_reads: list[str] = Field(default_factory=list)
     observed_sources: dict[str, ObservedSource] = Field(default_factory=dict)
     artifact_status: ArtifactStatus | None = None
+    test_draft: TestDraftFeedback | None = None
     original_json_keys: dict[str, tuple[str, ...]] = Field(default_factory=dict)
     failed_attempts: int = 0
     retries_after_failure: int = 0

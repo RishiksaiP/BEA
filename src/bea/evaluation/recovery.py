@@ -203,7 +203,16 @@ async def execute_trial(
     strict_scope: bool = False,
 ) -> tuple[Trial, Trajectory]:
     config = config.model_copy(deep=True)
-    settings = {"legacy": strategy in ("simple", "structured")}
+    requested = config.agent.reasoning
+    settings = {
+        "legacy": strategy in ("simple", "structured"),
+        "artifact_validation_v2": requested.artifact_validation_v2,
+        "artifact_context_v2": requested.artifact_context_v2,
+        "artifact_output_tokens": requested.artifact_output_tokens,
+        "audit_workflow": requested.audit_workflow,
+        "test_generation": requested.test_generation,
+        "path_reporting_recovery": requested.path_reporting_recovery,
+    }
     if strategy in ABLATIONS:
         settings[ABLATIONS[strategy]] = False
     config.agent.reasoning = ReasoningConfig.model_validate(settings)

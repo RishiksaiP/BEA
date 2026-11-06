@@ -8,7 +8,7 @@ from typing import Literal
 
 from pydantic import JsonValue
 
-from bea.core.contracts import PublicContract
+from bea.core.contracts import PublicContract, PythonTestInterface, RecordFields
 from bea.core.state import Task
 from bea.evaluation.cases import Case, Strategy
 from bea.verification.spec import Call, OracleSpec, Probe, PropertyCheck
@@ -43,6 +43,10 @@ class ExpandedCase(Case):
                 kind="python_test",
                 sources=self.protected,
                 allowed_imports=tuple(sorted(candidate_imports(self.oracle, self.oracle.files))),
+                artifact_path=self.oracle.entry,
+                python_interface=PythonTestInterface(
+                    assertion_based=True, forbidden_names=("__name__", "__file__", "print")
+                ),
             )
         return Task(
             description=self.request,
@@ -117,6 +121,14 @@ def report_case(
             kind="report",
             sources=tuple(sources),
             fields=("verdict", "location", "evidence"),
+            artifact_path=artifact,
+            shortest_evidence=category == "code-audit",
+            audit_report=category in ("code-audit", "vulnerability", "static-analysis"),
+            record_fields=(
+                RecordFields(source="events.log", identifier_key="id", evidence_key="message")
+                if category == "evidence"
+                else None
+            ),
             location_is_path=category in ("code-audit", "vulnerability", "tool-recovery"),
             source_fields=(("verdict", "status"), ("evidence", "record"))
             if category == "tool-recovery"

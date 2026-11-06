@@ -12,12 +12,20 @@ from pydantic import ValidationError
 
 from bea.core.actions import Action, validation_details
 from bea.core.config import Config
-from bea.core.contracts import ArtifactStatus, RetryLimit, configuration_preflight, preflight
+from bea.core.contracts import (
+    ArtifactStatus,
+    RetryLimit,
+    configuration_preflight,
+    preflight,
+    validate_evidence_refs,
+)
 from bea.core.decision import Decision, NextAction, Proposal
 from bea.core.observations import Failure, Observation, VerificationResult, VerificationVerdict
+from bea.core.path_recovery import path_recovery
 from bea.core.planning import rank_actions, remember
 from bea.core.reasoning import WorldTracker
 from bea.core.state import AgentState, Task
+from bea.core.testgen import truncated_test_feedback
 from bea.execution.base import ExecutionBackend, ExecutionError
 from bea.models.base import ModelBackend, ModelError
 from bea.tools.registry import ToolRegistry
@@ -174,6 +182,33 @@ class Agent:
                 decision=decision,
                 inference_ms=inference_ms,
             )
+        recovery = (
+            path_recovery(state)
+            if policy is not None
+            and policy.path_reporting_recovery
+            and action.tool == "files"
+            and action.arguments.get("operation") in ("write", "write_json")
+            else None
+        )
+        if (
+            recovery
+            and recovery.source is not None
+            and action.arguments.get("path") != recovery.source_path
+            and action.arguments.get("path") in recovery.failed_workspace_reads
+        ):
+            return Attempt(
+                raw,
+                action,
+                Observation(
+                    success=False,
+                    stderr="That guessed path already failed. Inspect path construction in "
+                    "the requested source file before creating it.",
+                    failure=Failure.REPEATED_ACTION,
+                ),
+                decision=decision,
+                repeated=True,
+                inference_ms=inference_ms,
+            )
         repeated = guard.repeated(decision.hypothesis_id, tool.key)
         if repeated and (policy is None or policy.repetition_guard):
             return Attempt(
@@ -256,7 +291,22 @@ class Agent:
                 errors=("Rewrite the artifact through the file tool.",),
             )
         if contract is not None:
-            return preflight(contract, path, content, state.observed_sources)
+            reasoning = self.config.agent.reasoning
+            strict = reasoning.artifact_validation_v2
+            status = preflight(
+                contract,
+                path,
+                content,
+                state.observed_sources,
+                strict=strict,
+                parser_feedback=reasoning.test_generation != "legacy",
+                reporting_feedback=reasoning.path_reporting_recovery,
+            )
+            if reasoning.audit_workflow and contract.audit_report and status.stage == "ready":
+                errors = validate_evidence_refs(status.evidence, state.observed_sources)
+                if errors:
+                    status = status.model_copy(update={"stage": "contract_error", "errors": errors})
+            return status.model_copy(update={"artifact_sha256": artifact.sha256})
         return configuration_preflight(
             path,
             content,
@@ -348,6 +398,25 @@ class Agent:
                     state.action_scores = rank_actions(state, available)
                 before = StateSnapshot.capture(state)
                 attempt = await self._attempt(state, guard, world)
+                timing = self.model.last_timing
+                if (
+                    policy is not None
+                    and policy.test_generation == "adaptive"
+                    and task.public_contract
+                    and task.public_contract.kind == "python_test"
+                    and task.verify_artifact
+                ):
+                    if (
+                        timing
+                        and timing.finish_reason == "length"
+                        and attempt.raw is not None
+                        and attempt.observation.failure == Failure.MALFORMED_ACTION
+                    ):
+                        state.test_draft = truncated_test_feedback(
+                            attempt.raw, task.verify_artifact
+                        )
+                    elif attempt.dispatched:
+                        state.test_draft = None
                 active = state.active_hypothesis
                 if attempt.observation.execution is None:
                     self.backend.context.observe(attempt.observation, "none")
@@ -442,6 +511,9 @@ class Agent:
                         verification=verification,
                         failure=failure,
                         failure_type=assessment.failure_type,
+                        audit_finding=attempt.decision.finding
+                        if isinstance(attempt.decision, NextAction)
+                        else None,
                         active_hypothesis=active,
                         expected_evidence=(
                             attempt.decision.expected_evidence if attempt.decision else None

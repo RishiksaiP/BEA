@@ -86,6 +86,12 @@ class ReasoningConfig(SettingsSection):
     repetition_guard: bool = True
     compressed_context: bool = True
     action_scoring: bool = True
+    artifact_validation_v2: bool = True
+    artifact_context_v2: bool = True
+    artifact_output_tokens: Annotated[int | None, Field(ge=128, le=4096)] = None
+    audit_workflow: bool = False
+    test_generation: Literal["legacy", "compact", "adaptive"] = "legacy"
+    path_reporting_recovery: bool = False
 
 
 class AgentConfig(SettingsSection):

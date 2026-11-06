@@ -8,10 +8,12 @@ from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
 from bea.core.actions import Action
+from bea.core.audit import AuditFinding
 from bea.core.config import Config
 from bea.core.contracts import ArtifactStatus
 from bea.core.observations import Artifact, Failure, Observation, VerificationResult
 from bea.core.state import ActionScore, AgentState, AttemptCounts, RunStatus, Task
+from bea.core.testgen import TestDraftFeedback
 from bea.core.world import (
     EvidenceRelationship,
     Fact,
@@ -54,6 +56,7 @@ class StateSnapshot(BaseModel):
     status: RunStatus
     attempts: AttemptCounts | None = None
     artifact_contract: ArtifactStatus | None = None
+    test_draft: TestDraftFeedback | None = None
 
     @classmethod
     def capture(cls, state: AgentState) -> "StateSnapshot":
@@ -74,6 +77,7 @@ class StateSnapshot(BaseModel):
             status=state.status,
             attempts=state.counts(),
             artifact_contract=state.artifact_status,
+            test_draft=state.test_draft,
         )
 
 
@@ -106,6 +110,7 @@ class TrajectoryStep(BaseModel):
     repeated_action: bool = False
     dispatched: bool | None = None
     timing: StepTiming | None = None
+    audit_finding: AuditFinding | None = None
 
 
 class Trajectory(BaseModel):

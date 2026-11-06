@@ -1,11 +1,31 @@
 """Public artifact contracts and deterministic preflight. No hidden expectations."""
 
 import ast
+import hashlib
 import json
 import re
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue, model_validator
+
+from bea.core.testgen import syntax_feedback
+
+
+class RecordFields(BaseModel, frozen=True):
+    """Bind public report fields to exact values on a single key=value row."""
+
+    model_config = ConfigDict(extra="forbid")
+    source: str
+    identifier_key: str
+    evidence_key: str
+
+
+class PythonTestInterface(BaseModel, frozen=True):
+    model_config = ConfigDict(extra="forbid")
+    name: str = "check"
+    parameter: str = "implementation"
+    forbidden_names: tuple[str, ...] = ()
+    assertion_based: bool = False
 
 
 class PublicContract(BaseModel, frozen=True):
@@ -17,6 +37,12 @@ class PublicContract(BaseModel, frozen=True):
     # Pairs of report field and source key in a path-addressed key=value record.
     source_fields: tuple[tuple[str, str], ...] = ()
     allowed_imports: tuple[str, ...] = ()
+    artifact_path: str | None = None
+    record_fields: RecordFields | None = None
+    shortest_evidence: bool = False
+    audit_report: bool = False
+    report_field_limit: int | None = 120
+    python_interface: PythonTestInterface | None = None
 
     @model_validator(mode="after")
     def check_fields(self) -> "PublicContract":
@@ -27,6 +53,16 @@ class PublicContract(BaseModel, frozen=True):
             or (self.source_fields and not self.location_is_path)
         ):
             raise ValueError("Report contracts require observed sources, location and evidence.")
+        if self.record_fields and (
+            self.kind != "report"
+            or self.location_is_path
+            or self.record_fields.source not in self.sources
+        ):
+            raise ValueError(
+                "Record fields require an identifier-based report and declared source."
+            )
+        if self.python_interface and self.kind != "python_test":
+            raise ValueError("Python interfaces require a Python test contract.")
         return self
 
 
@@ -43,6 +79,8 @@ class SourceSpan(BaseModel, frozen=True):
     end_line: int
     start_byte: int
     end_byte: int
+    # Offsets refer to the original UTF-8 bytes, without newline normalization.
+    quote: str | None = None
 
 
 class ArtifactStatus(BaseModel, frozen=True):
@@ -50,6 +88,7 @@ class ArtifactStatus(BaseModel, frozen=True):
     stage: Literal["pending", "contract_error", "ready", "rejected", "verified"] = "pending"
     errors: tuple[str, ...] = ()
     evidence: tuple[SourceSpan, ...] = ()
+    artifact_sha256: str | None = None
 
 
 class RetryLimit(BaseModel, frozen=True):
@@ -134,10 +173,7 @@ def configuration_preflight(
     )
 
 
-def _quote(source: ObservedSource, text: str) -> SourceSpan | None:
-    start = source.text.find(text)
-    if start == -1:
-        return None
+def _span(source: ObservedSource, text: str, start: int) -> SourceSpan:
     end = start + len(text)
     start_byte = len(source.text[:start].encode("utf-8"))
     return SourceSpan(
@@ -147,25 +183,108 @@ def _quote(source: ObservedSource, text: str) -> SourceSpan | None:
         end_line=source.text.count("\n", 0, end - 1) + 1,
         start_byte=start_byte,
         end_byte=start_byte + len(text.encode("utf-8")),
+        quote=text,
     )
 
 
+def _quote(source: ObservedSource, text: str) -> SourceSpan | None:
+    start = source.text.find(text)
+    return None if start == -1 else _span(source, text, start)
+
+
+def validate_evidence_refs(
+    spans: tuple[SourceSpan, ...], sources: dict[str, ObservedSource]
+) -> tuple[str, ...]:
+    """Check revision, byte bounds, line bounds and uniqueness against observed UTF-8."""
+    seen: set[tuple[str, int, int]] = set()
+    for span in spans:
+        source = sources.get(span.path)
+        if source is None or source.path != span.path:
+            return ("Evidence refers to a source that has not been observed.",)
+        data = source.text.encode("utf-8")
+        if span.sha256 != source.sha256 or hashlib.sha256(data).hexdigest() != span.sha256:
+            return ("Evidence refers to a different source revision. Read the current source.",)
+        start, end = span.start_byte, span.end_byte
+        key = (span.path, start, end)
+        if key in seen:
+            return ("Remove the duplicate or contradictory evidence reference.",)
+        seen.add(key)
+        if not 0 <= start < end <= len(data):
+            return ("Evidence byte range is outside the source.",)
+        try:
+            prefix = data[:start].decode("utf-8")
+            quote = data[start:end].decode("utf-8")
+        except UnicodeDecodeError:
+            return ("Evidence byte range must use UTF-8 character boundaries.",)
+        if _span(source, quote, len(prefix)) != span:
+            return ("Evidence quote or line range differs from the referenced source bytes.",)
+    return ()
+
+
+def _record_quote(
+    rule: RecordFields, source: ObservedSource, identifier: str, evidence: str
+) -> tuple[tuple[str, ...], tuple[SourceSpan, ...]]:
+    matches: list[SourceSpan] = []
+    found_identifier = False
+    offset = 0
+    for line in source.text.splitlines(keepends=True):
+        fields: dict[str, list[re.Match[str]]] = {}
+        for token in re.finditer(r"(?:^|\s)([^=\s]+)=([^\s]+)", line):
+            fields.setdefault(token[1], []).append(token)
+        identifiers = fields.get(rule.identifier_key, [])
+        messages = fields.get(rule.evidence_key, [])
+        if len(identifiers) == 1 and identifiers[0][2] == identifier:
+            found_identifier = True
+            if len(messages) == 1 and messages[0][2] == evidence:
+                matches.append(_span(source, evidence, offset + messages[0].start(2)))
+        offset += len(line)
+    if not found_identifier:
+        return (
+            f"Set location to the exact value after {rule.identifier_key}= in {rule.source}, "
+            "without the key, equals sign, or other fields.",
+        ), ()
+    if not matches:
+        return (
+            f"Set evidence to the exact value after {rule.evidence_key}= "
+            "on the same row as location.",
+        ), ()
+    return (), tuple(matches)
+
+
 def _report(
-    contract: PublicContract, text: str, sources: dict[str, ObservedSource]
+    contract: PublicContract,
+    text: str,
+    sources: dict[str, ObservedSource],
+    *,
+    strict: bool,
+    reporting_feedback: bool,
 ) -> tuple[tuple[str, ...], tuple[SourceSpan, ...]]:
     try:
         value = json.loads(text, object_pairs_hook=_unique_fields)
     except (ValueError, RecursionError):
+        if reporting_feedback and r"\"" in text:
+            return ("Use typed JSON report fields. The file contains literal escapes.",), ()
         return ("Write one valid JSON object with unique keys.",), ()
+    if reporting_feedback and isinstance(value, str):
+        return ("Use typed JSON report fields. The file currently contains a JSON string.",), ()
     if not isinstance(value, dict) or set(value) != set(contract.fields):
         return (f"Use exactly these JSON fields: {', '.join(contract.fields)}.",), ()
     for key, item in value.items():
-        if not isinstance(item, str) or not item.strip() or len(item) > 120:
-            return (f"Field {key} must be a nonempty string of at most 120 characters.",), ()
+        limit = contract.report_field_limit
+        if (
+            not isinstance(item, str)
+            or not item.strip()
+            or (limit is not None and len(item) > limit)
+        ):
+            constraint = f" of at most {limit} characters" if limit is not None else ""
+            return (f"Field {key} must be a nonempty string{constraint}.",), ()
     missing = tuple(path for path in contract.sources if path not in sources)
     if missing:
         return (f"Read the required sources before quoting: {', '.join(missing)}.",), ()
     location, evidence = value["location"], value["evidence"]
+    if strict and contract.record_fields:
+        rule = contract.record_fields
+        return _record_quote(rule, sources[rule.source], location, evidence)
     pool = [sources[path] for path in contract.sources if path in sources]
     if contract.location_is_path:
         pool = [source for source in pool if source.path == location]
@@ -188,36 +307,61 @@ def _report(
     return (), spans
 
 
-def _python_test(contract: PublicContract, text: str) -> tuple[str, ...]:
+def _python_test(
+    contract: PublicContract, text: str, *, strict: bool, parser_feedback: bool
+) -> tuple[str, ...]:
+    interface = (contract.python_interface if strict else None) or PythonTestInterface()
+    name, parameter = interface.name, interface.parameter
+    if strict and not text.strip():
+        return ("Write a nonempty Python test module.",)
     try:
         tree = ast.parse(text)
     except (SyntaxError, ValueError, RecursionError) as error:
+        if parser_feedback and isinstance(error, SyntaxError):
+            return (syntax_feedback(error),)
         line = error.lineno if isinstance(error, SyntaxError) else None
         return (f"Correct invalid Python syntax{f' at line {line}' if line else ''}.",)
     functions = [
         node
         for node in tree.body
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == "check"
+        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name == name
     ]
     if len(functions) != 1 or not isinstance(functions[0], ast.FunctionDef):
+        if strict:
+            found = ", ".join(
+                node.name
+                for node in tree.body
+                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            )
+            return (
+                f"Define exactly one top-level def {name}({parameter}):. "
+                f"Top-level functions found: {found[:120] or 'none'}.",
+            )
         return (
             "Define exactly one top-level def check(implementation): using the supplied callable.",
         )
     args = functions[0].args
     if (
-        [arg.arg for arg in (*args.posonlyargs, *args.args)] != ["implementation"]
+        [arg.arg for arg in (*args.posonlyargs, *args.args)] != [parameter]
         or args.vararg
         or args.kwarg
         or args.kwonlyargs
         or args.defaults
     ):
-        return ("check must take one positional parameter named implementation.",)
+        return (f"{name} must take one positional parameter named {parameter}.",)
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
             names = [alias.name for alias in node.names]
         elif isinstance(node, ast.ImportFrom):
             names = [node.module or "relative import"]
+            if strict and any(alias.name == "*" for alias in node.names):
+                return (f"Replace the wildcard import at line {node.lineno} with explicit names.",)
         else:
+            if isinstance(node, ast.Name) and node.id in interface.forbidden_names:
+                return (
+                    f"Remove {node.id!r} at line {node.lineno}. The harness invokes {name}; "
+                    "omit standalone runners and output.",
+                )
             continue
         for name in names:
             if name.split(".", 1)[0] not in contract.allowed_imports or (
@@ -227,16 +371,36 @@ def _python_test(contract: PublicContract, text: str) -> tuple[str, ...]:
                     f"Import {name!r} at line {node.lineno} is not permitted. "
                     "Use built-in assert and call implementation directly.",
                 )
+    if interface.assertion_based and not any(
+        isinstance(node, ast.Assert) for node in ast.walk(tree)
+    ):
+        return (f"Add assertions that check results from the supplied {parameter} callable.",)
     return ()
 
 
 def preflight(
-    contract: PublicContract, path: str, text: str, sources: dict[str, ObservedSource]
+    contract: PublicContract,
+    path: str,
+    text: str,
+    sources: dict[str, ObservedSource],
+    *,
+    strict: bool = True,
+    parser_feedback: bool = False,
+    reporting_feedback: bool = False,
 ) -> ArtifactStatus:
-    if contract.kind == "report":
-        errors, spans = _report(contract, text, sources)
+    errors: tuple[str, ...]
+    spans: tuple[SourceSpan, ...]
+    if strict and contract.artifact_path is not None and path != contract.artifact_path:
+        errors, spans = (f"Write the artifact at {contract.artifact_path}.",), ()
+    elif contract.kind == "report":
+        errors, spans = _report(
+            contract, text, sources, strict=strict, reporting_feedback=reporting_feedback
+        )
     else:
-        errors, spans = _python_test(contract, text), ()
+        errors, spans = (
+            _python_test(contract, text, strict=strict, parser_feedback=parser_feedback),
+            (),
+        )
     return ArtifactStatus(
         path=path,
         stage="contract_error" if errors else "ready",

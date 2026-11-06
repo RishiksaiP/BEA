@@ -20,6 +20,8 @@ class InferenceTiming(BaseModel, frozen=True):
     prefill_ms: float | None = None
     prefill_tokens: int | None = None
     decode_ms: float | None = None
+    finish_reason: str | None = None
+    output_token_limit: int | None = None
 
 
 class ModelBackend(ABC):

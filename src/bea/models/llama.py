@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
 
 from bea.core.config import ModelConfig
 from bea.core.state import AgentState
+from bea.core.testgen import adaptive_test_budget
 from bea.models.base import InferenceTiming, ModelError
 from bea.models.qwen import QwenModel
 from bea.models.registry import ModelProvenance
@@ -111,6 +112,7 @@ class Usage(BaseModel):
 
 class Choice(BaseModel):
     text: str
+    finish_reason: str | None = None
 
 
 class NativeTiming(BaseModel):
@@ -179,6 +181,29 @@ class LlamaModel(QwenModel):
                 available = self.provenance.context_length - len(tokens) - 32
                 if available < 64:
                     raise ModelError("The task context exceeds the local model budget.")
+                max_tokens = min(available, self.config.max_new_tokens)
+                policy = self.reasoning
+                contract = state.task.public_contract
+                if (
+                    policy
+                    and policy.test_generation == "adaptive"
+                    and contract
+                    and contract.kind == "python_test"
+                ):
+                    characters = len(state.task.description) + sum(
+                        len(source.text) for source in state.observed_sources.values()
+                    )
+                    max_tokens = min(
+                        max_tokens,
+                        adaptive_test_budget(characters, retry=state.test_draft is not None),
+                    )
+                if (
+                    self.reasoning is not None
+                    and self.reasoning.artifact_output_tokens is not None
+                    and state.task.public_contract is not None
+                    and state.task.public_contract.kind == "python_test"
+                ):
+                    max_tokens = min(max_tokens, self.reasoning.artifact_output_tokens)
                 data = await _post(
                     client,
                     "/v1/completions",
@@ -187,7 +212,7 @@ class LlamaModel(QwenModel):
                         "prompt": prompt,
                         "json_schema": _grammar_schema(schema),
                         "temperature": self.config.temperature,
-                        "max_tokens": min(available, self.config.max_new_tokens),
+                        "max_tokens": max_tokens,
                         "seed": self.config.seed,
                         "stop": ["<|im_end|>", "<|endoftext|>"],
                         "stream": False,
@@ -208,6 +233,8 @@ class LlamaModel(QwenModel):
                 prefill_ms=timing.prompt_ms if timing else None,
                 prefill_tokens=timing.prompt_n if timing else None,
                 decode_ms=timing.predicted_ms if timing else None,
+                finish_reason=result.choices[0].finish_reason,
+                output_token_limit=max_tokens,
             )
             return result.choices[0].text
         except (httpx.HTTPError, TimeoutError, ValidationError, ValueError, KeyError) as error:
