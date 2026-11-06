@@ -22,6 +22,7 @@ class AuthorizationScope(BaseModel):
     allowed_commands: tuple[tuple[Argument, ...], ...] = (("pytest", "-q"),)
     allowed_scripts: tuple[Argument, ...] = ()
     protected_paths: tuple[Argument, ...] = ()
+    writable_paths: tuple[Argument, ...] | None = None
     network_access: Literal[False] = False
     trusted_processes: bool = False
 

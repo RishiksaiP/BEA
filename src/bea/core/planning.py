@@ -28,6 +28,11 @@ def remember(state: AgentState, action: Action, observation: Observation) -> Non
     state.latest_useful_observation = evidence
     if is_file and operation in ("read", "write"):
         state.file_evidence = evidence
+        if state.task.verify_artifact is not None and evidence.path is not None:
+            state.recent_files.pop(evidence.path, None)
+            state.recent_files[evidence.path] = evidence.model_copy(update={"output": output[:700]})
+            if len(state.recent_files) > 4:
+                del state.recent_files[next(iter(state.recent_files))]
 
 
 def rank_actions(state: AgentState, available: tuple[str, ...]) -> tuple[ActionScore, ...]:

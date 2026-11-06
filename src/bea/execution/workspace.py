@@ -64,6 +64,12 @@ class WorkspaceExecutionBackend(ExecutionBackend):
             raise ValueError("workspace must be an existing directory")
         self.output_limit = config.output_limit_bytes
         self.protected = tuple(_relative_path(value) for value in self.scope.protected_paths)
+        writable = self.scope.writable_paths
+        self.writable = (
+            None
+            if writable is None
+            else frozenset(os.path.normcase(_relative_path(value).as_posix()) for value in writable)
+        )
 
     def _path(self, name: str, *, write: bool = False) -> Path:
         relative = _relative_path(name)
@@ -77,6 +83,11 @@ class WorkspaceExecutionBackend(ExecutionBackend):
         actual = _relative_path(path.relative_to(self.root).as_posix())
         if write:
             folded = PurePosixPath(actual.as_posix().casefold())
+            if (
+                self.writable is not None
+                and os.path.normcase(actual.as_posix()) not in self.writable
+            ):
+                raise deny(f"Path is outside the write allowlist: {name!r}")
             if not actual.parts or any(
                 folded.is_relative_to(PurePosixPath(path.as_posix().casefold()))
                 for path in self.protected

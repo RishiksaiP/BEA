@@ -218,7 +218,7 @@ def _compact_context(state: AgentState) -> dict[str, Any]:
     file_evidence = state.file_evidence
     verification = state.verification
     failure = state.failure_history[-1] if state.failure_history else None
-    facts = {}
+    facts: dict[str, Any] = {}
     if verification is not None:
         facts["verification"] = {
             "signal": verification.observation.signal,
@@ -226,6 +226,14 @@ def _compact_context(state: AgentState) -> dict[str, Any]:
         }
     if file_evidence is not None and file_evidence != observation:
         facts["last_file"] = file_evidence.model_dump(exclude_none=True)
+    if state.task.verify_artifact is not None:
+        facts.pop("last_file", None)
+        facts["files_already_observed"] = {
+            path: item.model_dump(exclude={"path", "tool"})
+            for path, item in state.recent_files.items()
+            if observation is None or path != observation.path
+        }
+        facts["completion"] = f"Write the requested artifact to {state.task.verify_artifact}."
     return {
         "task": state.task.description,
         "goal": state.current_goal if state.current_goal != state.task.description else None,
@@ -339,6 +347,11 @@ class QwenModel(ModelBackend):
             f"Exact shell argv allowlist {json.dumps(scope.allowed_commands)}",
             f"Approved Python scripts {json.dumps(scope.allowed_scripts)}",
             f"Paths protected against file writes {json.dumps(scope.protected_paths)}",
+            *(
+                (f"Exact writable paths {json.dumps(scope.writable_paths)}",)
+                if scope.writable_paths is not None
+                else ()
+            ),
         )
 
         def system_prompt(name: str, schema: dict[str, Any]) -> str:

@@ -19,6 +19,25 @@ from bea.models.registry import ModelProvenance
 LIMIT = 1_000_000
 
 
+def _grammar_schema(schema: dict[str, Any]) -> dict[str, Any]:
+    """Let llama.cpp generate escaped JSON strings; Pydantic still rejects NUL."""
+
+    def convert(value: Any) -> Any:
+        if isinstance(value, list):
+            return [convert(item) for item in value]
+        if isinstance(value, dict):
+            # The schema-to-grammar converter replaces the JSON string rule with this
+            # regex, whose character class also accepts unescaped quotes and newlines.
+            return {
+                key: convert(item)
+                for key, item in value.items()
+                if not (key == "pattern" and item == r"^[^\x00]+$")
+            }
+        return value
+
+    return {key: convert(value) for key, value in schema.items()}
+
+
 def _headers(config: ModelConfig) -> dict[str, str]:
     token = os.environ.get(config.api_key_env)
     return {"Authorization": f"Bearer {token}"} if token else {}
@@ -155,7 +174,7 @@ class LlamaModel(QwenModel):
                     {
                         "model": self.provenance.model_id,
                         "prompt": prompt,
-                        "json_schema": schema,
+                        "json_schema": _grammar_schema(schema),
                         "temperature": self.config.temperature,
                         "max_tokens": min(available, self.config.max_new_tokens),
                         "seed": self.config.seed,

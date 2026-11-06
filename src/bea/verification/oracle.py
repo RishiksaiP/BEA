@@ -155,7 +155,7 @@ def _source_integrity(files: dict[str, bytes], spec: "OracleSpec") -> str | None
 
 class CandidateReply(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
-    kind: Literal["values", "syntax_error", "candidate_error"]
+    kind: Literal["values", "syntax_error", "json_syntax_error", "candidate_error"]
     values: list[JsonValue] | None = None
     error: (
         Literal[
@@ -193,6 +193,8 @@ def _values(stdout: str) -> tuple[VerificationSignal, str, list[JsonValue]]:
         )
         if reply.kind == "syntax_error" and reply.values is None and reply.error is None:
             return VerificationSignal.SYNTAX_ERROR, "Candidate Python could not compile.", []
+        if reply.kind == "json_syntax_error" and reply.values is None and reply.error is None:
+            return VerificationSignal.SYNTAX_ERROR, "Candidate file is invalid JSON.", []
         if reply.kind == "candidate_error" and reply.values is None and reply.error is not None:
             return (
                 VerificationSignal.CANDIDATE_ERROR,
@@ -368,6 +370,7 @@ class OracleVerifier(Verifier):
             {
                 "entry": self.spec.entry,
                 "function": self.spec.function,
+                "mutation_test": self.spec.mutation_test,
                 "batches": [
                     [(call.args, call.kwargs) for call in suite.calls()] for suite in suites
                 ],

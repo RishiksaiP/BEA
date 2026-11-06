@@ -36,6 +36,7 @@ class Task(BaseModel, frozen=True):
     description: Annotated[str, Field(min_length=1, max_length=4000)]
     verify_command: Annotated[tuple[Argument, ...], Field(min_length=1, max_length=32)]
     verify_after: ToolName | None = None
+    verify_artifact: Argument | None = None
     initial_hypotheses: Annotated[tuple[HypothesisProposal, ...], Field(max_length=3)] = ()
     benchmark_task_id: str | None = None
     trial_seed: int | None = None
@@ -97,6 +98,7 @@ class AgentState(BaseModel):
     recoveries: int = 0
     latest_useful_observation: UsefulObservation | None = None
     file_evidence: UsefulObservation | None = None
+    recent_files: dict[str, UsefulObservation] = Field(default_factory=dict)
     action_scores: tuple[ActionScore, ...] = ()
 
     @classmethod

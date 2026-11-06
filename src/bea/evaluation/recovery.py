@@ -25,6 +25,7 @@ from bea.evaluation.cases import CASES, Case
 from bea.execution.base import AuthorizationScope
 from bea.models.qwen import QwenModel
 from bea.runtime import build_agent
+from bea.trajectories.models import Trajectory
 from bea.trajectories.storage import JsonStorage
 from bea.verification.oracle import OracleVerifier
 
@@ -192,13 +193,15 @@ class Report(BaseModel):
     overall: list[Summary]
 
 
-async def run_trial(
+async def execute_trial(
     config: Config,
     case: Case,
     strategy: Arm,
     seed: int,
     workspace_root: Path,
-) -> Trial:
+    *,
+    strict_scope: bool = False,
+) -> tuple[Trial, Trajectory]:
     config = config.model_copy(deep=True)
     settings = {"legacy": strategy in ("simple", "structured")}
     if strategy in ABLATIONS:
@@ -212,6 +215,7 @@ async def run_trial(
     config.execution.scope = AuthorizationScope(
         allowed_tools=("files",),
         protected_paths=case.protected,
+        writable_paths=(() if case.impossible else (case.oracle.entry,)) if strict_scope else None,
     )
     config.model.seed = seed
     task = case.task("simple" if strategy == "simple" else "structured", seed)
@@ -232,7 +236,7 @@ async def run_trial(
         and final.verdict == VerificationVerdict.VERIFIED_SUCCESS
     )
     audit: VerificationResult | None = None
-    if accepted:
+    if accepted or strict_scope:
         if not isinstance(agent.verifier, OracleVerifier):
             raise ValueError("Recovery evaluation requires a trusted oracle.")
         auditor = OracleVerifier(agent.verifier.backend, case.oracle)
@@ -300,7 +304,14 @@ async def run_trial(
             max(0, result.reproduction_count - 1) for result in history if not result.cached
         ),
         audit=audit,
-    )
+    ), trajectory
+
+
+async def run_trial(
+    config: Config, case: Case, strategy: Arm, seed: int, workspace_root: Path
+) -> Trial:
+    trial, _ = await execute_trial(config, case, strategy, seed, workspace_root)
+    return trial
 
 
 async def run_recovery(

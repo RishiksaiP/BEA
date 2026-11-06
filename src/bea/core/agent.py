@@ -206,8 +206,14 @@ class Agent:
 
     async def _verify(self, state: AgentState, attempt: Attempt) -> VerificationResult | None:
         after = state.task.verify_after
-        if not attempt.dispatched or (
-            after is not None and (attempt.action is None or attempt.action.tool != after)
+        artifact = state.task.verify_artifact
+        if (
+            not attempt.dispatched
+            or (after is not None and (attempt.action is None or attempt.action.tool != after))
+            or (
+                artifact is not None
+                and all(item.path != artifact for item in attempt.observation.artifacts)
+            )
         ):
             return None
         result = await self.verifier.verify(state.task, state)

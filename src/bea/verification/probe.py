@@ -29,6 +29,18 @@ def reject_constant(value: str) -> None:
     raise ValueError(f"Invalid JSON constant {value}")
 
 
+def test_implementation(test: Any, expression: str) -> bool:
+    # The expression comes from the trusted suite. The candidate only receives a callable.
+    implementation = eval(compile(expression, "<implementation>", "eval"), {})
+    try:
+        result = test(implementation)
+    except AssertionError:
+        return False
+    if result is not None:
+        raise ValueError("A generated test must return None or raise AssertionError.")
+    return True
+
+
 def collect(request: dict[str, Any]) -> list[Any]:
     entry = WORKSPACE / request["entry"]
     if request["function"] is None:
@@ -42,6 +54,8 @@ def collect(request: dict[str, Any]) -> list[Any]:
     sys.path.append(str(WORKSPACE))
     namespace = runpy.run_path(str(entry))
     function = namespace[request["function"]]
+    if request["mutation_test"]:
+        return [test_implementation(function, args[0]) for args, _ in request["calls"]]
     return [function(*args, **kwargs) for args, kwargs in request["calls"]]
 
 
@@ -53,6 +67,8 @@ def worker() -> None:
         reply = serialize({"kind": "values", "values": values}, allow_nan=False)
     except SyntaxError:
         reply = '{"kind":"syntax_error"}'
+    except json.JSONDecodeError:
+        reply = '{"kind":"json_syntax_error"}'
     except Exception as error:
         name = type(error).__name__ if type(error) in ERROR_TYPES else "Exception"
         reply = json.dumps({"kind": "candidate_error", "error": name})
@@ -69,7 +85,12 @@ def main() -> None:
         result = subprocess.run(
             [sys.executable, "-I", "-S", "-B", __file__, "--worker"],
             input=json.dumps(
-                {"entry": request["entry"], "function": request["function"], "calls": calls}
+                {
+                    "entry": request["entry"],
+                    "function": request["function"],
+                    "mutation_test": request.get("mutation_test", False),
+                    "calls": calls,
+                }
             ),
             env={"PATH": "/usr/local/bin:/usr/bin:/bin", "LC_ALL": "C.UTF-8"},
             text=True,

@@ -47,11 +47,13 @@ class OracleSpec:
     sensitive_holdout: tuple[Probe, ...] = ()
     immutable_files: tuple[tuple[str, str], ...] = ()
     workspace_reads: bool = False
+    mutation_test: bool = False
 
     def __post_init__(self) -> None:
         names = (*self.files, *(name for name, _ in self.fixtures))
         if (
             self.entry not in self.files
+            or (self.mutation_test and self.function is None)
             or not all((self.basic, self.hidden, self.boundary, self.properties, self.holdout))
             or any(not check.calls for check in self.properties)
             or any(not FILENAME.fullmatch(name) or name.endswith(".") for name in names)
@@ -72,6 +74,7 @@ class OracleSpec:
             self.fixtures,
             self.immutable_files,
             self.workspace_reads,
+            *(("mutation-test-v1",) if self.mutation_test else ()),
             *(
                 probes(group)
                 for group in (
