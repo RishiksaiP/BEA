@@ -1,5 +1,6 @@
 """BEA command-line interface."""
 
+import asyncio
 import json
 import os
 import shlex
@@ -18,6 +19,7 @@ from bea.doctor import diagnose
 from bea.evaluation.cli import app as eval_app
 from bea.execution.base import ExecutionError
 from bea.execution.docker_cli import DockerClient, DockerUnavailable, sandbox_status
+from bea.execution.offline_vm import VmAssets, inspect_bytes, validate_offline
 from bea.execution.policy import BackendName
 from bea.managed.engagement import Approval
 from bea.managed.ledger import Ledger
@@ -86,7 +88,7 @@ def doctor(
     except (OSError, ValueError, sqlite3.Error) as error:
         lines.append(f"Database unavailable or invalid ({error})")
         healthy = False
-    lines.append("Hostile VM profile blocked until an independently validated VM is configured.")
+    lines.append("Hostile VM profile blocked. Run bea sandbox vm-probe for benign WHPX checks.")
     for line in lines:
         typer.echo(line)
     if not healthy:
@@ -115,6 +117,39 @@ def build_sandbox(config: ConfigPath = None) -> None:
         typer.echo(f"Sandbox build failed: {error}", err=True)
         raise typer.Exit(1) from error
     typer.echo(f"Built sandbox image {settings.execution.image} ({identity})")
+
+
+@sandbox_app.command("vm-probe")
+def vm_probe(
+    assets: Path,
+    scratch: Annotated[Path, typer.Option()] = Path(".bea/vm"),
+) -> None:
+    """Boot a diskless, offline Windows WHPX guest and run fixed benign checks."""
+    try:
+        settings = VmAssets.model_validate_json(assets.read_bytes())
+        report = asyncio.run(validate_offline(settings, Path(os.path.abspath(scratch))))
+    except (OSError, ValueError, ExecutionError) as error:
+        _fail(error)
+        return
+    typer.echo(report.model_dump_json(indent=2))
+    if not report.passed:
+        raise typer.Exit(1)
+
+
+@sandbox_app.command("vm-inspect")
+def vm_inspect(
+    assets: Path, sample: Path, scratch: Annotated[Path, typer.Option()] = Path(".bea/vm")
+) -> None:
+    """Inspect bytes in an offline guest using fixed tools without executing the input."""
+    try:
+        settings = VmAssets.model_validate_json(assets.read_bytes())
+        result = asyncio.run(
+            inspect_bytes(settings, Path(os.path.abspath(scratch)), Path(os.path.abspath(sample)))
+        )
+    except (OSError, ValueError, ExecutionError) as error:
+        _fail(error)
+        return
+    typer.echo(result.model_dump_json(indent=2))
 
 
 @app.command()

@@ -5,7 +5,7 @@ import os
 import signal
 import subprocess
 import sys
-from collections.abc import Mapping
+from collections.abc import Callable, Mapping
 from contextlib import suppress
 from pathlib import Path
 
@@ -26,7 +26,13 @@ def _kill(process: asyncio.subprocess.Process) -> None:
 
 
 async def run_process(
-    argv: tuple[str, ...], cwd: Path, env: Mapping[str, str], timeout: float, limit: int
+    argv: tuple[str, ...],
+    cwd: Path,
+    env: Mapping[str, str],
+    timeout: float,
+    limit: int,
+    *,
+    on_start: Callable[[int], None] | None = None,
 ) -> Observation:
     process = await asyncio.create_subprocess_exec(
         *argv,
@@ -49,14 +55,22 @@ async def run_process(
 
     timed_out = False
     try:
+        if on_start is not None:
+            on_start(process.pid)
         async with asyncio.timeout(timeout):
             await asyncio.gather(collect(process.stdout, stdout), collect(process.stderr, stderr))
             await process.wait()
     except TimeoutError:
         timed_out = True
         _kill(process)
-    except asyncio.CancelledError:
+    except (asyncio.CancelledError, OSError):
         _kill(process)
+        with suppress(TimeoutError):
+            async with asyncio.timeout(2):
+                await asyncio.gather(
+                    collect(process.stdout, stdout), collect(process.stderr, stderr)
+                )
+                await process.wait()
         raise
     finally:
         if timed_out:

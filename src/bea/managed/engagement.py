@@ -62,7 +62,7 @@ class Engagement(BaseModel, frozen=True):
     ) -> Config:
         if self.profile == "hostile_vm":
             raise ValueError(
-                "Hostile workloads require a validated hardware VM. None is configured."
+                "Hostile workloads require a validated hardware VM with a confined host process."
             )
         if self.network_destinations:
             raise ValueError(
