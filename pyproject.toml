@@ -1,0 +1,54 @@
+[project]
+name = "bea-engine"
+version = "0.2.0b1"
+description = "Beatrice Engine for Autonomy"
+requires-python = ">=3.12"
+readme = "README.md"
+license = "MIT"
+dependencies = [
+    "pydantic>=2.10,<3",
+    "pyyaml>=6.0,<7",
+    "typer>=0.16,<1",
+]
+
+[project.scripts]
+bea = "bea.cli:app"
+
+[build-system]
+requires = ["uv_build>=0.11,<0.12"]
+build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "bea"
+
+[dependency-groups]
+dev = [
+    "mypy>=1.15,<3",
+    "pre-commit>=4,<5",
+    "pytest>=8.3,<10",
+    "pytest-asyncio>=1,<2",
+    "ruff>=0.12,<1",
+    "types-pyyaml>=6,<7",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+extend-exclude = ["tests/fixtures", "workspace"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+files = ["src", "scripts", "tests/conftest.py", "tests/unit", "tests/integration"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests/unit", "tests/integration"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+markers = [
+    "docker: requires a ready local Docker engine and the BEA execution image",
+    "qwen: live opt-in test against the cached Qwen3-8B model",
+]

@@ -1,0 +1,50 @@
+default_model: bea-qwen3-8b-abliterated
+models:
+  - model_id: bea-qwen3-8b-abliterated
+    alias: bea-base
+    role: training_foundation
+    abliterated: true
+    author: huihui-ai
+    source_repo: huihui-ai/Huihui-Qwen3-8B-abliterated-v2
+    revision: 7d89db76029281fd8f3e6698a8e30738608105a9
+    base_model: Qwen/Qwen3-8B
+    license: Apache-2.0
+    license_url: https://huggingface.co/Qwen/Qwen3-8B/blob/b968826d9c46dd6066d109eabc6255188de91218/LICENSE
+    architecture: Qwen3ForCausalLM
+    parameter_count: 8190735360
+    inference_artifact:
+      source_repo: mradermacher/Huihui-Qwen3-8B-abliterated-v2-GGUF
+      revision: 64c8e52a68276ef181b7695813c5883070b783a0
+      filename: Huihui-Qwen3-8B-abliterated-v2.Q4_K_M.gguf
+      ollama_tag: bea-qwen3-8b-abliterated:v2-q4_k_m
+      quantization: Q4_K_M
+      sha256: 0bdba3b32d450374b3c404d9ad531703db139b33798149efc84e2bce45eedbb5
+    training_artifact:
+      format: safetensors
+      dtype: BF16
+      files:
+        model-00001-of-00004.safetensors: ffa5adf27cd383b1fc16daba75f7fd8d15655c3a259c276dfbcb64aaca8b8e1c
+        model-00002-of-00004.safetensors: 05ceadcaaaf4bbb4c721db8a234a93f3a7ee945ecd28ffbcdd5adc05cc4b0ce8
+        model-00003-of-00004.safetensors: 4a8c92051605490ed632f85e88286fe9af9259229b3db85f0d18602cd7fef205
+        model-00004-of-00004.safetensors: a19975bea23acc006b444e5cf2d6b76f2163c47b39214d2c7f8fb86f7b4629d6
+        tokenizer.json: aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4
+  - model_id: qwen3-8b-official-baseline
+    alias: qwen-official-baseline
+    role: scientific_baseline
+    abliterated: false
+    author: Qwen
+    source_repo: Qwen/Qwen3-8B
+    revision: b968826d9c46dd6066d109eabc6255188de91218
+    base_model: Qwen/Qwen3-8B-Base
+    license: Apache-2.0
+    license_url: https://huggingface.co/Qwen/Qwen3-8B/blob/b968826d9c46dd6066d109eabc6255188de91218/LICENSE
+    architecture: Qwen3ForCausalLM
+    parameter_count: 8190735360
+    inference_artifact:
+      source_repo: Qwen/Qwen3-8B-GGUF
+      revision: 7c41481f57cb95916b40956ab2f0b139b296d974
+      filename: Qwen3-8B-Q4_K_M.gguf
+      ollama_tag: "qwen3:8b"
+      quantization: Q4_K_M
+      sha256: d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785
+    training_artifact: null

@@ -1,0 +1,341 @@
+"""Bounded action, execution, verification, and recording loop."""
+
+import logging
+from dataclasses import dataclass
+from pathlib import Path
+
+from pydantic import ValidationError
+
+from bea.core.actions import Action, validation_details
+from bea.core.config import Config
+from bea.core.decision import Decision, NextAction, Proposal
+from bea.core.observations import Failure, Observation, VerificationResult, VerificationVerdict
+from bea.core.planning import rank_actions, remember
+from bea.core.reasoning import WorldTracker
+from bea.core.state import AgentState, Task
+from bea.execution.base import ExecutionBackend, ExecutionError
+from bea.models.base import ModelBackend, ModelError
+from bea.tools.registry import ToolRegistry
+from bea.trajectories.models import StateSnapshot, TrajectoryStep
+from bea.trajectories.recorder import Recorder
+from bea.trajectories.storage import TrajectoryStorage
+from bea.verification.base import Verifier
+
+logger = logging.getLogger(__name__)
+MAX_MODEL_RESPONSE = 100_000
+
+
+@dataclass(frozen=True)
+class RunResult:
+    state: AgentState
+    trajectory_path: Path | None
+    termination_reason: str
+
+
+@dataclass(frozen=True)
+class Attempt:
+    raw: str | None
+    action: Action | None
+    observation: Observation
+    dispatched: bool = False
+    decision: Proposal | None = None
+    tool_key: tuple[str, bytes] | None = None
+    repeated: bool = False
+
+
+class RepetitionGuard:
+    def __init__(self, *, structured: bool = True) -> None:
+        self.structured = structured
+        self.revision = 0
+        self.seen: dict[tuple[str, tuple[str, bytes]], int] = {}
+        self.last_failed: tuple[int, tuple[str, bytes]] | None = None
+
+    def repeated(self, hypothesis: str | None, key: tuple[str, bytes]) -> bool:
+        hypothesis = (hypothesis or "") if self.structured else ""
+        return self.seen.get((hypothesis, key)) == self.revision or self.last_failed == (
+            self.revision,
+            key,
+        )
+
+    def record(self, attempt: Attempt, changed: bool) -> None:
+        if changed:
+            self.revision += 1
+        if attempt.dispatched and attempt.tool_key is not None and attempt.decision is not None:
+            hypothesis = (attempt.decision.hypothesis_id or "") if self.structured else ""
+            self.seen[hypothesis, attempt.tool_key] = self.revision
+            self.last_failed = (
+                None if attempt.observation.success else (self.revision, attempt.tool_key)
+            )
+
+
+class Agent:
+    def __init__(
+        self,
+        config: Config,
+        model: ModelBackend,
+        registry: ToolRegistry,
+        backend: ExecutionBackend,
+        verifier: Verifier,
+        storage: TrajectoryStorage | None,
+    ) -> None:
+        self.config = config
+        self.model = model
+        self.registry = registry
+        self.backend = backend
+        self.verifier = verifier
+        self.storage = storage
+
+    async def _attempt(
+        self,
+        state: AgentState,
+        guard: RepetitionGuard,
+        world: WorldTracker,
+    ) -> Attempt:
+        policy = world.policy
+        try:
+            raw = await self.model.generate_action(state)
+        except ModelError as error:
+            return Attempt(
+                None,
+                None,
+                Observation(
+                    success=False,
+                    stderr=str(error),
+                    failure=Failure.MODEL_ERROR,
+                ),
+            )
+
+        if len(raw) > MAX_MODEL_RESPONSE:
+            return Attempt(
+                raw[:MAX_MODEL_RESPONSE],
+                None,
+                Observation(
+                    success=False,
+                    stderr="Model output exceeded the response limit.",
+                    failure=Failure.MALFORMED_ACTION,
+                ),
+            )
+        try:
+            decision = (
+                NextAction.model_validate_json(raw)
+                if policy is not None
+                else Decision.model_validate_json(raw)
+            )
+        except ValidationError as error:
+            return Attempt(
+                raw,
+                None,
+                Observation(
+                    success=False,
+                    stderr=validation_details(error),
+                    failure=Failure.MALFORMED_ACTION,
+                ),
+            )
+        action = decision.action()
+        try:
+            tool = self.registry.prepare(action, self.backend)
+            world.select(state, decision)
+        except (ExecutionError, ValueError) as error:
+            return Attempt(
+                raw,
+                action,
+                Observation(
+                    success=False,
+                    stderr=str(error),
+                    failure=error.failure
+                    if isinstance(error, ExecutionError)
+                    else Failure.INVALID_TOOL,
+                ),
+                decision=decision,
+            )
+        repeated = guard.repeated(decision.hypothesis_id, tool.key)
+        if repeated and (policy is None or policy.repetition_guard):
+            return Attempt(
+                raw,
+                action,
+                Observation(
+                    success=False,
+                    stderr="That tool call already ran without a relevant state change. "
+                    "Choose a different action.",
+                    failure=Failure.REPEATED_ACTION,
+                ),
+                decision=decision,
+                repeated=True,
+            )
+        try:
+            observation = await tool.execute()
+        except ExecutionError as error:
+            return Attempt(
+                raw,
+                action,
+                Observation(
+                    success=False,
+                    stderr=str(error),
+                    failure=error.failure,
+                ),
+                decision=decision,
+            )
+        except (OSError, UnicodeError) as error:
+            observation = Observation(success=False, stderr=str(error), failure=Failure.TOOL_ERROR)
+        return Attempt(
+            raw,
+            action,
+            observation,
+            dispatched=True,
+            decision=decision,
+            tool_key=tool.key,
+            repeated=repeated,
+        )
+
+    async def _verify(self, state: AgentState, attempt: Attempt) -> VerificationResult | None:
+        after = state.task.verify_after
+        if not attempt.dispatched or (
+            after is not None and (attempt.action is None or attempt.action.tool != after)
+        ):
+            return None
+        result = await self.verifier.verify(state.task, state)
+        state.verification = result
+        state.verification_history.append(result)
+        if (
+            result.passed
+            and result.trusted_verifier
+            and result.verdict == VerificationVerdict.VERIFIED_SUCCESS
+        ):
+            state.status = "success"
+        elif result.passed and result.verdict == VerificationVerdict.COMMAND_PASSED:
+            state.status = "command_passed"
+        return result
+
+    async def run(self, task: Task) -> RunResult:
+        structured = task.evaluation_strategy != "simple"
+        settings = self.config.agent.reasoning
+        policy = settings if structured and not settings.legacy else None
+        state = AgentState.start(
+            task, self.config.agent.max_steps, track_hypotheses=policy is None or policy.hypotheses
+        )
+        recorder = Recorder(self.config, state, self.model, self.storage, self.backend.context)
+        guard = RepetitionGuard(structured=structured and policy is None)
+        world = WorldTracker(structured=structured, policy=policy)
+        available = tuple(tool.name for tool in self.registry.available(self.backend))
+        reason = "step limit reached"
+        try:
+            for step in range(1, self.config.agent.max_steps + 1):
+                state.step_number = step
+                if policy is not None and policy.action_scoring:
+                    state.action_scores = rank_actions(state, available)
+                before = StateSnapshot.capture(state)
+                attempt = await self._attempt(state, guard, world)
+                active = state.active_hypothesis
+                if attempt.observation.execution is None:
+                    self.backend.context.observe(attempt.observation, "none")
+                artifact_changed = any(
+                    state.artifacts.get(a.path) != a for a in attempt.observation.artifacts
+                )
+                state.update(attempt.action, attempt.observation)
+                if policy is not None and attempt.dispatched and attempt.action is not None:
+                    remember(state, attempt.action, attempt.observation)
+                previous_verification = state.verification
+                verification = await self._verify(state, attempt)
+                verification_changed = (
+                    previous_verification is not None
+                    and verification is not None
+                    and (previous_verification.passed, previous_verification.observation.exit_code)
+                    != (verification.passed, verification.observation.exit_code)
+                )
+                if policy is not None and previous_verification and verification:
+                    verification_changed |= (
+                        previous_verification.observation.signal != verification.observation.signal
+                    )
+                guard.record(attempt, artifact_changed or verification_changed)
+                failure = attempt.observation.failure
+                if verification is not None and not verification.passed:
+                    verification_failure = verification.observation.failure
+                    if verification_failure == Failure.SANDBOX_ERROR:
+                        failure = verification_failure
+                    elif verification_failure in (Failure.TIMEOUT, Failure.VERIFIER_ERROR):
+                        if failure is None:
+                            state.failures += 1
+                        failure = failure or verification_failure
+                    else:
+                        failure = failure or Failure.VERIFICATION_FAILED
+                assessment = world.update(
+                    state,
+                    attempt.decision,
+                    attempt.observation,
+                    attempt.dispatched,
+                    verification,
+                    failure,
+                    artifact_changed,
+                )
+                if failure == Failure.SANDBOX_ERROR:
+                    state.status = "failure"
+                    reason = "sandbox cleanup failed"
+                elif state.status == "success":
+                    reason = "verifier passed"
+                elif state.status == "command_passed":
+                    reason = "operator command passed"
+                elif state.failures >= self.config.agent.max_failures:
+                    state.status = "failure"
+                    reason = "failure limit reached"
+                elif step == self.config.agent.max_steps:
+                    state.status = "failure"
+
+                before_hypotheses = {idea.id: idea for idea in before.hypotheses}
+                recorder.append(
+                    TrajectoryStep(
+                        number=step,
+                        state_before=before,
+                        raw_model_output=attempt.raw,
+                        action=attempt.action,
+                        observation=attempt.observation,
+                        verification=verification,
+                        failure=failure,
+                        failure_type=assessment.failure_type,
+                        active_hypothesis=active,
+                        expected_evidence=(
+                            attempt.decision.expected_evidence if attempt.decision else None
+                        ),
+                        evidence_relationship=assessment.relationship,
+                        facts_added=state.known_facts[len(before.known_facts) :],
+                        hypotheses_added=[
+                            idea for idea in state.hypotheses if idea.id not in before_hypotheses
+                        ],
+                        hypotheses_changed=[
+                            idea
+                            for idea in state.hypotheses
+                            if idea.id in before_hypotheses and idea != before_hypotheses[idea.id]
+                        ],
+                        progress=state.progress,
+                        action_scores=state.action_scores,
+                        repeated_action=attempt.repeated,
+                        state_after=StateSnapshot.capture(state),
+                    ),
+                    state,
+                )
+                logger.info(
+                    "agent_step",
+                    extra={
+                        "step": step,
+                        "tool": attempt.action.tool if attempt.action is not None else None,
+                        "argv": attempt.action.arguments.get("argv")
+                        if (attempt.action is not None and attempt.action.tool == "shell")
+                        else None,
+                        "exit_code": attempt.observation.exit_code,
+                        "failure": failure,
+                        "failure_type": assessment.failure_type,
+                        "hypothesis": active,
+                        "execution": attempt.observation.execution,
+                        "scope_reason": attempt.observation.stderr
+                        if failure == Failure.SCOPE_DENIED
+                        else "",
+                        "status": state.status,
+                    },
+                )
+                if state.status != "running":
+                    break
+        except BaseException as error:
+            state.status = "interrupted"
+            recorder.finish(state, f"{type(error).__name__}: {error}")
+            raise
+        recorder.finish(state, reason)
+        return RunResult(state=state, trajectory_path=recorder.path, termination_reason=reason)

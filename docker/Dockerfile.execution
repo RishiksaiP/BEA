@@ -1,0 +1,12 @@
+FROM python:3.13.12-slim-bookworm@sha256:a58daefb915e1e03ad48f3ca4df8832065412c5c35cacb9d39f4229184de12b6
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends git \
+    && rm -rf /var/lib/apt/lists/* \
+    && python -m pip install --no-cache-dir pytest==9.2.0
+
+RUN groupadd --gid 65532 bea \
+    && useradd --uid 65532 --gid 65532 --no-create-home --home-dir /tmp bea
+
+USER 65532:65532
+WORKDIR /workspace

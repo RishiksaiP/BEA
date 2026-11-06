@@ -1,0 +1,60 @@
+"""Small, advisory rankings for the next available tool operations."""
+
+from bea.core.actions import Action
+from bea.core.observations import Observation
+from bea.core.state import ActionScore, AgentState, UsefulObservation
+
+
+def remember(state: AgentState, action: Action, observation: Observation) -> None:
+    if not observation.success:
+        return
+    operation = action.arguments.get("operation")
+    path = action.arguments.get("path")
+    output = observation.stdout or observation.stderr
+    is_file = action.tool == "files"
+    if is_file and operation == "write":
+        text = action.arguments.get("text")
+        if isinstance(text, str) and observation.artifacts:
+            path = observation.artifacts[0].path
+            output = text
+    if not output and not (is_file and operation == "read"):
+        return
+    evidence = UsefulObservation(
+        tool=action.tool,
+        operation=operation if isinstance(operation, str) else None,
+        path=path if isinstance(path, str) else None,
+        output=output[:1800],
+    )
+    state.latest_useful_observation = evidence
+    if is_file and operation in ("read", "write"):
+        state.file_evidence = evidence
+
+
+def rank_actions(state: AgentState, available: tuple[str, ...]) -> tuple[ActionScore, ...]:
+    inspected = state.file_evidence is not None
+    active = state.hypothesis(state.active_hypothesis) if state.active_hypothesis else None
+    supported = active is not None and active.status == "supported"
+    failing = state.verification is not None and not state.verification.passed
+    scores: list[ActionScore] = []
+
+    def add(operation: str, progress: int, information: int, relevance: int, risk: int) -> None:
+        scores.append(
+            ActionScore(
+                operation=operation,
+                expected_progress=progress,
+                information_gain=information,
+                relevance=relevance,
+                cost=1,
+                risk=risk,
+            )
+        )
+
+    if "files" in available:
+        add("files.read", 1, 2 if inspected else 4, 2, 0)
+        add("files.list", 1, 2, 1, 0)
+        add("files.search", 1, 1, 1, 0)
+        add("files.write", 4 if inspected else 0, int(failing), 3 if supported else 2, 1)
+    for tool in available:
+        if tool != "files":
+            add(tool, 1, 1, 1, 1)
+    return tuple(sorted(scores, key=lambda score: score.total, reverse=True))

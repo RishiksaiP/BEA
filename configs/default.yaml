@@ -1,0 +1,21 @@
+project:
+  name: BEA
+  version: "0.2"
+
+model:
+  provider: qwen
+  temperature: 0.2
+  max_new_tokens: 2048
+
+agent:
+  max_steps: 20
+  max_failures: 5
+
+execution:
+  backend: docker
+  workspace: ./workspace
+  timeout_seconds: 60
+
+trajectory:
+  directory: ./trajectories
+  enabled: true

@@ -1,0 +1,62 @@
+"""Snapshot a run after each attempt and on completion."""
+
+import platform
+import time
+from datetime import UTC, datetime
+from uuid import uuid4
+
+from bea.core.config import Config
+from bea.core.state import AgentState
+from bea.execution.base import ExecutionContext
+from bea.models.base import ModelBackend
+from bea.trajectories.models import RunEnvironment, Trajectory, TrajectoryStep
+from bea.trajectories.storage import TrajectoryStorage
+
+
+class Recorder:
+    def __init__(
+        self,
+        config: Config,
+        state: AgentState,
+        model: ModelBackend,
+        storage: TrajectoryStorage | None,
+        context: ExecutionContext,
+    ) -> None:
+        self.storage = storage
+        self.started = time.monotonic()
+        self.trajectory = Trajectory(
+            trajectory_id=uuid4(),
+            task=state.task,
+            benchmark_task_id=state.task.benchmark_task_id,
+            trial_seed=state.task.trial_seed,
+            evaluation_strategy=state.task.evaluation_strategy,
+            started_at=datetime.now(UTC),
+            model=model.identity,
+            model_provenance=model.provenance,
+            configuration=config.model_copy(deep=True),
+            environment=RunEnvironment(
+                platform=platform.platform(),
+                python=platform.python_version(),
+                workspace=context.policy.workspace,
+                execution=context.policy,
+            ),
+            final_state=state.model_copy(deep=True),
+        )
+        self.trajectory.configuration.execution.backend = context.policy.backend
+        self.path = storage.save(self.trajectory) if storage is not None else None
+
+    def _checkpoint(self, state: AgentState) -> None:
+        self.trajectory.final_state = state.model_copy(deep=True)
+        self.trajectory.final_outcome = state.status
+        self.trajectory.runtime_seconds = time.monotonic() - self.started
+        self.trajectory.number_of_actions = len(state.attempted_actions)
+        if self.storage is not None:
+            self.path = self.storage.save(self.trajectory)
+
+    def append(self, step: TrajectoryStep, state: AgentState) -> None:
+        self.trajectory.steps.append(step)
+        self._checkpoint(state)
+
+    def finish(self, state: AgentState, reason: str) -> None:
+        self.trajectory.termination_reason = reason
+        self._checkpoint(state)
