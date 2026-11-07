@@ -305,6 +305,11 @@ def _compact_context(state: AgentState) -> dict[str, Any]:
         if limit:
             facts["configuration_attempt_limit"] = limit.model_dump()
             facts["attempt_budget"] = state.counts().model_dump()
+            if file_evidence.path in state.original_json_keys:
+                facts["configuration_goal"] = (
+                    "Check every retained value against the requested behavior. "
+                    "A correct attempt count addresses only the retry requirement."
+                )
     if state.failed_reads and (
         state.task.verify_artifact is not None
         or (
@@ -963,6 +968,13 @@ class QwenModel(ModelBackend):
                             schema, ("ListFiles",), (recovery.source_directory,), concise=True
                         )
                     elif recovery.source is not None:
+                        if recovery.directory_entries is not None:
+                            view["next_requirement"] = (
+                                "Use the requested path relationship and observed "
+                                "directory entries. "
+                                "Resolve a named sibling relative to the source file and remove "
+                                "intermediate components unsupported by the requested layout."
+                            )
                         schema = _artifact_schema(schema, ("WriteFile",), (target,), concise=True)
                     elif target not in recovery.failed_workspace_reads:
                         schema = _artifact_schema(schema, ("ReadFile",), (target,), concise=True)
