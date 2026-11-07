@@ -22,6 +22,8 @@ class InferenceTiming(BaseModel, frozen=True):
     decode_ms: float | None = None
     finish_reason: str | None = None
     output_token_limit: int | None = None
+    recovery_feedback: str | None = None
+    recovery_feedback_ms: float = 0
 
 
 class ModelBackend(ABC):

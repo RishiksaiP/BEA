@@ -36,7 +36,7 @@ class ExpandedCase(Case):
 
     def task(self, strategy: Strategy, seed: int) -> Task:
         contract = self.public_contract
-        if self.oracle.mutation_test:
+        if self.oracle.mutation_test and contract is None:
             from bea.verification.oracle import candidate_imports
 
             contract = PublicContract(

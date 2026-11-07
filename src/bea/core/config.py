@@ -10,6 +10,7 @@ import yaml
 from pydantic import AliasChoices, BaseModel, ConfigDict, Field, field_validator
 
 from bea.core.actions import ShortText
+from bea.core.contracts import PublicContract
 from bea.execution.base import AuthorizationScope
 from bea.execution.policy import BackendName, NetworkPolicy, ResourceLimits
 from bea.models.registry import RegisteredModel, model_registry
@@ -89,9 +90,27 @@ class ReasoningConfig(SettingsSection):
     artifact_validation_v2: bool = True
     artifact_context_v2: bool = True
     artifact_output_tokens: Annotated[int | None, Field(ge=128, le=4096)] = None
-    audit_workflow: bool = False
-    test_generation: Literal["legacy", "compact", "adaptive"] = "legacy"
+    audit_workflow: Literal[False, True, "focused"] = False
+    test_generation: Literal["legacy", "compact", "adaptive", "repair"] = "legacy"
     path_reporting_recovery: bool = False
+    test_adequacy: bool = False
+    rewrite_recovery: bool = False
+    audit_consistency: bool = False
+    minimal_recovery: bool = False
+    compact_behavior_tests: bool = False
+    minimal_audit_correction: bool = False
+
+    def corrects_audit(self, contract: PublicContract) -> bool:
+        return (
+            self.minimal_audit_correction
+            and contract.audit_report
+            and (contract.shortest_evidence or not contract.location_is_path)
+        )
+
+    def tracks_candidate(self, contract: PublicContract) -> bool:
+        return (self.minimal_recovery and not contract.audit_report) or self.corrects_audit(
+            contract
+        )
 
 
 class AgentConfig(SettingsSection):

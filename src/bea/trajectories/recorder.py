@@ -34,6 +34,7 @@ class Recorder:
                 or resume.model_provenance != model.provenance
                 or resume.prompt_sha256 != model.prompt_sha256
                 or resume.environment.execution != context.policy
+                or resume.configuration.execution.scope != context.scope
             ):
                 raise ValueError("The original model or execution policy has changed.")
             self.trajectory = resume.model_copy(deep=True)
@@ -61,6 +62,7 @@ class Recorder:
             final_state=state.model_copy(deep=True),
         )
         self.trajectory.configuration.execution.backend = context.policy.backend
+        self.trajectory.configuration.execution.scope = context.scope
         self.path = storage.save(self.trajectory) if storage is not None else None
 
     def _checkpoint(self, state: AgentState) -> None:

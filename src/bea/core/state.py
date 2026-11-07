@@ -5,6 +5,7 @@ from typing import Annotated, Literal
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from bea.core.actions import Action, Argument
+from bea.core.artifact_recovery import ArtifactRecovery
 from bea.core.contracts import ArtifactStatus, ObservedSource, PublicContract, preserved_json_keys
 from bea.core.observations import Artifact, Observation, VerificationResult
 from bea.core.testgen import TestDraftFeedback
@@ -111,8 +112,11 @@ class AgentState(BaseModel):
     file_evidence: UsefulObservation | None = None
     recent_files: dict[str, UsefulObservation] = Field(default_factory=dict)
     failed_reads: list[str] = Field(default_factory=list)
+    directory_observations: dict[str, str] = Field(default_factory=dict)
     observed_sources: dict[str, ObservedSource] = Field(default_factory=dict)
+    stale_sources: tuple[str, ...] = ()
     artifact_status: ArtifactStatus | None = None
+    artifact_recovery: ArtifactRecovery | None = None
     test_draft: TestDraftFeedback | None = None
     original_json_keys: dict[str, tuple[str, ...]] = Field(default_factory=dict)
     failed_attempts: int = 0
@@ -147,7 +151,9 @@ class AgentState(BaseModel):
     def hypothesis(self, hypothesis_id: HypothesisId) -> Hypothesis | None:
         return next((idea for idea in self.hypotheses if idea.id == hypothesis_id), None)
 
-    def update(self, action: Action | None, observation: Observation) -> None:
+    def update(
+        self, action: Action | None, observation: Observation, *, count_failure: bool = True
+    ) -> None:
         if action is not None:
             self.attempted_actions.append(action)
         self.observations.append(observation)
@@ -162,6 +168,9 @@ class AgentState(BaseModel):
             and (observation.source.path in contract.sources)
         ):
             self.observed_sources[observation.source.path] = observation.source
+            self.stale_sources = tuple(
+                path for path in self.stale_sources if path != observation.source.path
+            )
         source = observation.source
         if (
             observation.success
@@ -173,7 +182,7 @@ class AgentState(BaseModel):
             keys = preserved_json_keys(self.task.description, source.text)
             if keys is not None:
                 self.original_json_keys[source.path] = keys
-        if not observation.success:
+        if not observation.success and count_failure:
             self.failures += 1
 
     def record_attempt(self, failed: bool) -> None:

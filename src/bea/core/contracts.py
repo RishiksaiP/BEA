@@ -4,10 +4,12 @@ import ast
 import hashlib
 import json
 import re
+import warnings
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, JsonValue, model_validator
 
+from bea.core.test_quality import PublicTestResult, TestQuality, analyze_test
 from bea.core.testgen import syntax_feedback
 
 
@@ -43,6 +45,8 @@ class PublicContract(BaseModel, frozen=True):
     audit_report: bool = False
     report_field_limit: int | None = 120
     python_interface: PythonTestInterface | None = None
+    public_reference: str | None = None
+    public_reference_sha256: str | None = None
 
     @model_validator(mode="after")
     def check_fields(self) -> "PublicContract":
@@ -63,6 +67,12 @@ class PublicContract(BaseModel, frozen=True):
             )
         if self.python_interface and self.kind != "python_test":
             raise ValueError("Python interfaces require a Python test contract.")
+        if (self.public_reference is not None or self.public_reference_sha256 is not None) and (
+            self.kind != "python_test"
+            or self.public_reference not in self.sources
+            or not re.fullmatch("[0-9a-f]{64}", self.public_reference_sha256 or "")
+        ):
+            raise ValueError("A public reference requires a declared Python-test input and digest.")
         return self
 
 
@@ -89,6 +99,8 @@ class ArtifactStatus(BaseModel, frozen=True):
     errors: tuple[str, ...] = ()
     evidence: tuple[SourceSpan, ...] = ()
     artifact_sha256: str | None = None
+    test_quality: TestQuality | None = None
+    public_check: PublicTestResult | None = None
 
 
 class RetryLimit(BaseModel, frozen=True):
@@ -316,6 +328,9 @@ def _python_test(
         return ("Write a nonempty Python test module.",)
     try:
         tree = ast.parse(text)
+        with warnings.catch_warnings():
+            warnings.simplefilter("ignore", SyntaxWarning)
+            compile(tree, "<candidate>", "exec")
     except (SyntaxError, ValueError, RecursionError) as error:
         if parser_feedback and isinstance(error, SyntaxError):
             return (syntax_feedback(error),)
@@ -387,6 +402,7 @@ def preflight(
     strict: bool = True,
     parser_feedback: bool = False,
     reporting_feedback: bool = False,
+    test_adequacy: bool = False,
 ) -> ArtifactStatus:
     errors: tuple[str, ...]
     spans: tuple[SourceSpan, ...]
@@ -401,9 +417,16 @@ def preflight(
             _python_test(contract, text, strict=strict, parser_feedback=parser_feedback),
             (),
         )
+    interface = contract.python_interface or PythonTestInterface()
+    quality = (
+        analyze_test(text, interface.name, interface.parameter)
+        if test_adequacy and contract.kind == "python_test"
+        else None
+    )
     return ArtifactStatus(
         path=path,
         stage="contract_error" if errors else "ready",
         errors=errors,
         evidence=spans,
+        test_quality=quality,
     )

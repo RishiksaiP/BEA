@@ -315,8 +315,13 @@ class WorldTracker:
             or verification.observation.signal is not None
         ):
             verified = verification.observation
-            witnesses.append(("verifier", verified))
-            new_fact = self._fact(state, verified, "verifier", "Independent verifier") or new_fact
+            public = (
+                verified.model_copy(update={"stdout": verification.public_evidence, "stderr": ""})
+                if verification.verification_method == "isolated_oracle"
+                else verified
+            )
+            witnesses.append(("verifier", public))
+            new_fact = self._fact(state, public, "verifier", "Independent verifier") or new_fact
             result = _signature(verified)
             if result not in self.test_results:
                 self.test_results.add(result)
@@ -431,7 +436,7 @@ class WorldTracker:
                 state.failures += 1
             hypothesis_id = decision.hypothesis_id if decision else state.active_hypothesis
             failed_idea = state.hypothesis(hypothesis_id) if hypothesis_id else None
-            detail = observation.stderr or (verification.evidence if verification else "")
+            detail = observation.stderr or (verification.public_evidence if verification else "")
             if (
                 failure_type == FailureType.WRONG_HYPOTHESIS
                 and failed_idea is not None

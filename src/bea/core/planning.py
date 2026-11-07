@@ -1,5 +1,7 @@
 """Small, advisory rankings for the next available tool operations."""
 
+from pathlib import PurePosixPath
+
 from bea.core.actions import Action
 from bea.core.observations import Failure, Observation
 from bea.core.state import ActionScore, AgentState, UsefulObservation
@@ -17,6 +19,14 @@ def remember(state: AgentState, action: Action, observation: Observation) -> Non
     if not observation.success:
         return
     output = observation.stdout or observation.stderr
+    if is_file and operation == "list":
+        directory = PurePosixPath(
+            path.replace("\\", "/") if isinstance(path, str) else "."
+        ).as_posix()
+        state.directory_observations.pop(directory, None)
+        state.directory_observations[directory] = output[:1200]
+        if len(state.directory_observations) > 4:
+            del state.directory_observations[next(iter(state.directory_observations))]
     if is_file and operation in ("write", "write_json"):
         text = action.arguments.get("text")
         if isinstance(text, str) and observation.artifacts:

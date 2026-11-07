@@ -8,6 +8,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, model_validator
 
 from bea.core.actions import Action
+from bea.core.artifact_recovery import ArtifactRecovery
 from bea.core.audit import AuditFinding
 from bea.core.config import Config
 from bea.core.contracts import ArtifactStatus
@@ -56,6 +57,7 @@ class StateSnapshot(BaseModel):
     status: RunStatus
     attempts: AttemptCounts | None = None
     artifact_contract: ArtifactStatus | None = None
+    artifact_recovery: ArtifactRecovery | None = None
     test_draft: TestDraftFeedback | None = None
 
     @classmethod
@@ -77,6 +79,7 @@ class StateSnapshot(BaseModel):
             status=state.status,
             attempts=state.counts(),
             artifact_contract=state.artifact_status,
+            artifact_recovery=state.artifact_recovery,
             test_draft=state.test_draft,
         )
 
@@ -86,6 +89,9 @@ class StepTiming(BaseModel, frozen=True):
     tool_ms: float
     preflight_ms: float
     verification_ms: float
+    candidate_hash_ms: float = 0
+    candidate_state_ms: float = 0
+    source_binding_ms: float = 0
     native: InferenceTiming | None = None
 
 

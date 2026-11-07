@@ -160,6 +160,17 @@ class WorkspaceExecutionBackend(ExecutionBackend):
             ".",
         )
 
+    def authorize_file_write(self, path: str) -> str:
+        """Resolve the same authorized destination used by the actual file write."""
+        return self._path(path, write=True).relative_to(self.root).as_posix()
+
+    def matches_observed_source(self, source: ObservedSource) -> bool:
+        try:
+            _, _, digest = self._read(self._path(source.path))
+        except OSError:
+            return False
+        return digest == source.sha256
+
     async def list_directory(self, path: str) -> Observation:
         started = monotonic()
         directory = self._path(path)

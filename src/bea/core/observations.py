@@ -100,3 +100,13 @@ class VerificationResult(BaseModel):
     verifier_version: str | None = None
     manifest_sha256: str | None = None
     controller_sha256: str | None = None
+
+    @property
+    def public_evidence(self) -> str:
+        if self.verification_method == "isolated_oracle":
+            return (
+                "Independent verification confirmed the candidate."
+                if self.passed
+                else "Independent verification rejected the candidate."
+            )
+        return self.evidence

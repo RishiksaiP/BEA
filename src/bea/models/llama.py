@@ -186,7 +186,10 @@ class LlamaModel(QwenModel):
                 contract = state.task.public_contract
                 if (
                     policy
-                    and policy.test_generation == "adaptive"
+                    and (
+                        policy.test_generation == "adaptive"
+                        or (policy.test_generation == "repair" and state.test_draft is not None)
+                    )
                     and contract
                     and contract.kind == "python_test"
                 ):
@@ -235,6 +238,8 @@ class LlamaModel(QwenModel):
                 decode_ms=timing.predicted_ms if timing else None,
                 finish_reason=result.choices[0].finish_reason,
                 output_token_limit=max_tokens,
+                recovery_feedback=self.recovery_feedback,
+                recovery_feedback_ms=self.recovery_feedback_ms,
             )
             return result.choices[0].text
         except (httpx.HTTPError, TimeoutError, ValidationError, ValueError, KeyError) as error:

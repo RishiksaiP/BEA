@@ -212,6 +212,12 @@ async def execute_trial(
         "audit_workflow": requested.audit_workflow,
         "test_generation": requested.test_generation,
         "path_reporting_recovery": requested.path_reporting_recovery,
+        "test_adequacy": requested.test_adequacy,
+        "rewrite_recovery": requested.rewrite_recovery,
+        "audit_consistency": requested.audit_consistency,
+        "minimal_recovery": requested.minimal_recovery,
+        "compact_behavior_tests": requested.compact_behavior_tests,
+        "minimal_audit_correction": requested.minimal_audit_correction,
     }
     if strategy in ABLATIONS:
         settings[ABLATIONS[strategy]] = False

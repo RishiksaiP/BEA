@@ -7,6 +7,7 @@ import re
 from copy import deepcopy
 from http.client import HTTPConnection, HTTPException
 from importlib.resources import files
+from time import perf_counter
 from typing import Any
 from urllib.parse import urlsplit
 
@@ -19,7 +20,7 @@ from bea.core.decision import Decision, NextAction
 from bea.core.observations import Failure
 from bea.core.path_recovery import path_recovery
 from bea.core.state import AgentState
-from bea.core.world import FailureType
+from bea.core.world import EvidenceRef, FailureType, StepFailure
 from bea.execution.base import ExecutionBackend
 from bea.models.base import ModelBackend, ModelError
 from bea.models.registry import ModelProvenance
@@ -132,6 +133,35 @@ def attest_model(config: ModelConfig) -> ModelProvenance:
         raise ModelError("Ollama returned invalid model provenance.") from error
 
 
+def _public_ref(state: AgentState, ref: EvidenceRef) -> EvidenceRef:
+    verification = state.verification
+    if (
+        ref.source == "verifier"
+        and verification
+        and verification.verification_method == "isolated_oracle"
+    ):
+        return ref.model_copy(update={"excerpt": "Independent verification produced an outcome."})
+    return ref
+
+
+def _public_failure(state: AgentState, failure: StepFailure) -> StepFailure:
+    verification = state.verification
+    if (
+        verification
+        and verification.verification_method == "isolated_oracle"
+        and (
+            failure.detail.startswith("verifier output contains ")
+            or any(
+                item.verification_method == "isolated_oracle"
+                and item.evidence[:400] == failure.detail
+                for item in (*state.verification_history, verification)
+            )
+        )
+    ):
+        return failure.model_copy(update={"detail": verification.public_evidence})
+    return failure
+
+
 def _context(state: AgentState) -> dict[str, Any]:
     verification = state.verification
     active = state.active_hypothesis
@@ -161,19 +191,22 @@ def _context(state: AgentState) -> dict[str, Any]:
                 "confidence": idea.confidence,
                 "attempts": idea.attempts,
                 "last_contradiction": (
-                    idea.contradicting_evidence[-1].model_dump()
+                    _public_ref(state, idea.contradicting_evidence[-1]).model_dump()
                     if idea.contradicting_evidence
                     else None
                 ),
                 "last_support": (
-                    idea.supporting_evidence[-1].model_dump() if idea.supporting_evidence else None
+                    _public_ref(state, idea.supporting_evidence[-1]).model_dump()
+                    if idea.supporting_evidence
+                    else None
                 ),
             }
             for idea in hypotheses
         ],
         "unknowns": [item.question for item in state.unknowns if item.resolved_step is None][:4],
         "recent_failures": [
-            failure.model_dump(mode="json") for failure in state.failure_history[-3:]
+            _public_failure(state, failure).model_dump(mode="json")
+            for failure in state.failure_history[-3:]
         ],
         "progress": state.progress.model_dump(mode="json"),
         "recent_actions": [
@@ -186,13 +219,22 @@ def _context(state: AgentState) -> dict[str, Any]:
             }
             for action in state.attempted_actions[-3:]
         ],
-        "known_facts": [fact.model_dump(mode="json") for fact in facts],
+        "known_facts": [
+            fact.model_copy(update={"evidence": _public_ref(state, fact.evidence)}).model_dump(
+                mode="json"
+            )
+            for fact in facts
+        ],
         "artifacts": list(state.artifacts)[-10:],
         "verification": {
             "passed": verification.passed,
-            "evidence": verification.evidence,
-            "stdout": verification.observation.stdout[-800:],
-            "stderr": verification.observation.stderr[:400],
+            "evidence": verification.public_evidence,
+            "stdout": verification.observation.stdout[-800:]
+            if verification.verification_method == "command"
+            else "",
+            "stderr": verification.observation.stderr[:400]
+            if verification.verification_method == "command"
+            else "",
         }
         if verification is not None
         else None,
@@ -222,12 +264,12 @@ def _compact_context(state: AgentState) -> dict[str, Any]:
     observation = state.latest_useful_observation
     file_evidence = state.file_evidence
     verification = state.verification
-    failure = state.failure_history[-1] if state.failure_history else None
+    failure = _public_failure(state, state.failure_history[-1]) if state.failure_history else None
     facts: dict[str, Any] = {}
     if verification is not None:
         facts["verification"] = {
             "signal": verification.observation.signal,
-            "result": verification.evidence[:600],
+            "result": verification.public_evidence[:600],
         }
     if file_evidence is not None and file_evidence != observation:
         facts["last_file"] = file_evidence.model_dump(exclude_none=True)
@@ -245,7 +287,7 @@ def _compact_context(state: AgentState) -> dict[str, Any]:
         }
     if state.artifact_status:
         facts["completion"] = state.artifact_status.model_dump(
-            exclude={"evidence", "artifact_sha256"}
+            exclude={"evidence", "artifact_sha256", "test_quality", "public_check"}
         )
     if state.task.public_contract:
         contract = state.task.public_contract
@@ -286,7 +328,7 @@ def _compact_context(state: AgentState) -> dict[str, Any]:
                 "id": idea.id,
                 "description": idea.description[:180],
                 "status": idea.status,
-                "evidence": idea.supporting_evidence[-1].excerpt
+                "evidence": _public_ref(state, idea.supporting_evidence[-1]).excerpt
                 if idea.supporting_evidence
                 else None,
             }
@@ -360,6 +402,7 @@ def _artifact_schema(
     *,
     concise: bool = False,
     audit: bool = False,
+    audit_consistency: bool = False,
     compact_test: bool = False,
     report_fields: tuple[str, ...] = (),
 ) -> dict[str, Any]:
@@ -384,9 +427,21 @@ def _artifact_schema(
             scoped["properties"].pop(name, None)
     if audit:
         properties = scoped["properties"]
+        finding = AuditFinding.model_json_schema()
+        if audit_consistency:
+            limits = {
+                "mechanism": 72,
+                "precondition": 64,
+                "claim": 72,
+                "uncertainty": 32,
+                "validation": 64,
+            }
+            for field, limit in limits.items():
+                finding["properties"][field]["maxLength"] = limit
+            properties["reason"]["maxLength"] = 48
         scoped["properties"] = {
             "reason": properties["reason"],
-            "finding": AuditFinding.model_json_schema(),
+            "finding": finding,
             **{key: value for key, value in properties.items() if key != "reason"},
         }
         scoped["required"].append("finding")
@@ -410,6 +465,13 @@ def _artifact_view(
     *,
     audit: bool = False,
     compact_test: bool = False,
+    test_adequacy: bool = False,
+    rewrite_recovery: bool = False,
+    audit_consistency: bool = False,
+    minimal_audit: bool = False,
+    compact_behavior: bool = False,
+    compact_recovery: bool = False,
+    correction: str | None = None,
 ) -> dict[str, Any]:
     instructions: dict[str, Any] = {"format": contract.kind}
     if contract.kind == "python_test":
@@ -431,7 +493,9 @@ def _artifact_view(
                 "inputs that distinguish plausible incorrect behavior. Use no test runner, "
                 "commentary, replacement implementation, or repetitive assertion list."
             )
-            if state.test_draft is not None:
+            if state.test_draft is not None and (compact_behavior or compact_recovery):
+                instructions["repair"] = state.test_draft.syntax[:150]
+            elif state.test_draft is not None:
                 instructions["repair"] = {
                     **state.test_draft.model_dump(),
                     "action": "Use the prefix as reference. Submit a shorter complete module.",
@@ -441,6 +505,20 @@ def _artifact_view(
                     "The previous action could not be parsed. Write one complete JSON action "
                     "whose text is a complete Python module."
                 )
+        if test_adequacy:
+            instructions["method"] = (
+                "Choose distinct public behaviors before writing: ordinary behavior, relevant "
+                "boundaries on both sides, and documented exceptional inputs. Use one short "
+                "assertion per useful distinction. Call the supplied implementation and compare "
+                "its result to the specified value. Avoid repeated inputs, helper code, comments, "
+                "self-imports, and assumptions outside the task's declared domain."
+            )
+        if compact_behavior:
+            instructions["method"] = (
+                "Use a few distinct assertions on the supplied implementation. Cover each "
+                "stated branch and its boundary. Use the declared inputs and check exceptions "
+                "only when specified. Write one complete check function without explanations."
+            )
     else:
         instructions["fields"] = contract.fields
         if contract.record_fields:
@@ -470,6 +548,18 @@ def _artifact_view(
                     "if a smaller expression would lose the mechanism. Exact AST fragments "
                     "are available as options; choose by behavior."
                 )
+            if audit_consistency:
+                instructions["finding"] = (
+                    "Use the exact evidence quote as observation and the report's verdict label "
+                    "as claim. In brief, state the input or precondition, observed mechanism, "
+                    "what remains uncertain, and a check that could refute it. Select the closest "
+                    "permitted label from the actual behavior, including benign outcomes."
+                )
+        if minimal_audit:
+            instructions["decision"] = (
+                "Choose the permitted verdict supported by the code and stated conditions. "
+                "Use the benign verdict when warranted. Copy the exact deciding expression."
+            )
     sources = {}
     for path in contract.sources:
         if path in state.observed_sources:
@@ -479,7 +569,7 @@ def _artifact_view(
                 "excerpt": source.text[:1200],
                 "truncated": len(source.text) > 1200,
             }
-            if audit and contract.shortest_evidence:
+            if (audit or minimal_audit) and contract.shortest_evidence:
                 sources[path]["quote_options"] = audit_fragments(source.text[:1200])
         elif path in state.recent_files:
             sources[path] = {"excerpt": state.recent_files[path].output, "truncated": True}
@@ -491,16 +581,44 @@ def _artifact_view(
         "public_contract": instructions,
         "observed_inputs": sources,
         "unavailable_files": state.failed_reads,
-        "completion": artifact.model_dump(exclude={"evidence", "artifact_sha256"})
+        "completion": {"stage": artifact.stage}
+        if artifact and correction
+        else artifact.model_dump(
+            exclude={"evidence", "artifact_sha256", "test_quality", "public_check"}
+        )
         if artifact
         else None,
         "prior_candidate_excerpt": latest.output[:900]
-        if latest and latest.path == destination
+        if latest and latest.path == destination and not (compact_recovery or compact_behavior)
         else None,
-        "verification": state.verification.evidence[:300]
+        "verification": (
+            "Independent verification rejected this candidate. Recheck public behaviors and inputs."
+            if test_adequacy or rewrite_recovery or audit_consistency
+            else state.verification.public_evidence[:300]
+        )
         if state.verification and artifact and artifact.stage == "rejected"
         else None,
         "remaining_steps": state.step_limit - state.step_number + 1,
+        **({"correction": correction} if correction else {}),
+        **(
+            {"revision_feedback": state.artifact_recovery.feedback()}
+            if (rewrite_recovery or audit_consistency) and state.artifact_recovery
+            else {}
+        ),
+        **(
+            {
+                "test_feedback": {
+                    "advice": [item.model_dump() for item in artifact.test_quality.warnings[:3]]
+                    if artifact.test_quality
+                    else [],
+                    "public_reference": artifact.public_check.detail
+                    if artifact.public_check
+                    else None,
+                }
+            }
+            if test_adequacy and artifact and (artifact.test_quality or artifact.public_check)
+            else {}
+        ),
     }
 
 
@@ -521,6 +639,8 @@ class QwenModel(ModelBackend):
         self.output_tokens = 0
         self.context_bytes = 0
         self.decisions = 0
+        self.recovery_feedback: str | None = None
+        self.recovery_feedback_ms = 0.0
         self.reasoning = reasoning
         root = backend.context.policy.workspace
         self.workspace_paths = (str(root), str(root).replace("\\", "\\\\"), root.as_posix())
@@ -623,8 +743,27 @@ class QwenModel(ModelBackend):
                         else ()
                     ),
                     *(("phase1h-audit-v1",) if reasoning and reasoning.audit_workflow else ()),
+                    *(("focused",) if reasoning and reasoning.audit_workflow == "focused" else ()),
                     *(
-                        (self.typed_report_prompt, "phase1h-path-v1")
+                        ("phase1i-test-adequacy-v1",)
+                        if reasoning and reasoning.test_adequacy
+                        else ()
+                    ),
+                    *(("phase1i-rewrite-v1",) if reasoning and reasoning.rewrite_recovery else ()),
+                    *(("phase1i-audit-v1",) if reasoning and reasoning.audit_consistency else ()),
+                    *(("phase1j-minimal-v1",) if reasoning and reasoning.minimal_recovery else ()),
+                    *(
+                        ("phase1j-tests-v1",)
+                        if reasoning and reasoning.compact_behavior_tests
+                        else ()
+                    ),
+                    *(
+                        ("phase1j-audit-v1",)
+                        if reasoning and reasoning.minimal_audit_correction
+                        else ()
+                    ),
+                    *(
+                        (self.typed_report_prompt, "phase1h-path-v2")
                         if reasoning and reasoning.path_reporting_recovery
                         else ()
                     ),
@@ -650,6 +789,8 @@ class QwenModel(ModelBackend):
         return schema
 
     def render(self, state: AgentState) -> tuple[str, str, dict[str, Any]]:
+        self.recovery_feedback = None
+        self.recovery_feedback_ms = 0.0
         policy = self.reasoning
         active = (
             policy is not None and not policy.legacy and state.task.evaluation_strategy != "simple"
@@ -672,6 +813,21 @@ class QwenModel(ModelBackend):
             }
         latest = state.failure_history[-1] if state.failure_history else None
         contract = state.task.public_contract
+        minimal_audit = bool(active and policy and contract and policy.corrects_audit(contract))
+        compact_recovery = bool(
+            active and policy and contract and policy.tracks_candidate(contract)
+        )
+        compact_behavior = bool(
+            active
+            and policy
+            and contract
+            and contract.kind == "python_test"
+            and policy.compact_behavior_tests
+        )
+        if compact_recovery and state.artifact_recovery:
+            started = perf_counter()
+            self.recovery_feedback = state.artifact_recovery.short_feedback()
+            self.recovery_feedback_ms = (perf_counter() - started) * 1000
         scoped_view = False
         typed_report = False
         if (
@@ -702,31 +858,46 @@ class QwenModel(ModelBackend):
             )
             concise = bool(policy and policy.artifact_context_v2 and contract)
             audit = False
+            audit_consistency = False
             compact_test = False
             if missing:
                 view["next_requirement"] = {"inspect_remaining_inputs": missing}
                 schema = _artifact_schema(schema, ("ReadFile",), missing, concise=concise)
-            elif state.recent_files:
+            elif state.recent_files or (
+                concise and not needed and policy and (policy.rewrite_recovery or compact_recovery)
+            ):
                 view["next_requirement"] = {"produce_or_correct_artifact": artifact}
+                focused_audit = bool(policy and policy.audit_workflow == "focused")
+                audit = bool(
+                    concise
+                    and contract
+                    and contract.audit_report
+                    and not minimal_audit
+                    and policy
+                    and policy.audit_workflow
+                    and (
+                        not focused_audit
+                        or contract.shortest_evidence
+                        or not contract.location_is_path
+                    )
+                )
+                audit_consistency = bool(audit and policy and policy.audit_consistency)
                 typed_report = bool(
                     concise
                     and json_mode
                     and contract
                     and contract.kind == "report"
                     and policy
-                    and policy.path_reporting_recovery
+                    and (
+                        minimal_audit
+                        or policy.path_reporting_recovery
+                        and not (focused_audit and contract.audit_report)
+                    )
                 )
                 options = (
                     ("WriteJson",)
                     if typed_report
                     else (("WriteJson", "WriteFile") if json_mode else ("WriteFile",))
-                )
-                audit = bool(
-                    concise
-                    and contract
-                    and contract.audit_report
-                    and policy
-                    and policy.audit_workflow
                 )
                 compact_test = bool(
                     concise
@@ -741,6 +912,7 @@ class QwenModel(ModelBackend):
                     (artifact,),
                     concise=concise,
                     audit=audit,
+                    audit_consistency=audit_consistency,
                     compact_test=compact_test,
                     report_fields=contract.fields if typed_report and contract else (),
                 )
@@ -752,15 +924,25 @@ class QwenModel(ModelBackend):
                     view["next_requirement"],
                     audit=audit,
                     compact_test=compact_test,
+                    test_adequacy=bool(compact_test and policy and policy.test_adequacy),
+                    rewrite_recovery=bool(policy and policy.rewrite_recovery),
+                    audit_consistency=audit_consistency,
+                    minimal_audit=minimal_audit,
+                    compact_behavior=compact_behavior,
+                    compact_recovery=compact_recovery,
+                    correction=self.recovery_feedback,
                 )
                 scoped_view = True
+        if not scoped_view and self.recovery_feedback:
+            view["correction"] = self.recovery_feedback
         if compact and policy and policy.path_reporting_recovery and not scoped_view:
             recovery = path_recovery(state)
             if recovery:
                 view["path_resolution"] = recovery.model_dump()
                 view["next_requirement"] = (
-                    "Trace the path built by the failing code relative to its declared base. "
-                    "Use observed files to check the assumption before creating files."
+                    "Compare the path expression with the requested file layout and observed "
+                    "directory entries. Correct the expression in the named source. "
+                    "Repeating the unchanged source will reproduce the error."
                 )
                 target = recovery.source_path
                 if (
@@ -769,7 +951,18 @@ class QwenModel(ModelBackend):
                     and target not in self.protected_paths
                     and (self.writable_paths is None or target in self.writable_paths)
                 ):
-                    if recovery.source is not None:
+                    if (
+                        recovery.source is not None
+                        and recovery.directory_entries is None
+                        and recovery.remaining_steps > 1
+                    ):
+                        view["next_requirement"] = (
+                            "List the source directory to check the path layout before editing."
+                        )
+                        schema = _artifact_schema(
+                            schema, ("ListFiles",), (recovery.source_directory,), concise=True
+                        )
+                    elif recovery.source is not None:
                         schema = _artifact_schema(schema, ("WriteFile",), (target,), concise=True)
                     elif target not in recovery.failed_workspace_reads:
                         schema = _artifact_schema(schema, ("ReadFile",), (target,), concise=True)

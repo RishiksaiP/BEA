@@ -16,6 +16,8 @@ class PathRecovery(BaseModel, frozen=True):
     source: str | None
     workspace_root: str = "."
     verifier_working_directory: str | None
+    source_directory: str
+    directory_entries: str | None
     exception: str = "FileNotFoundError"
     attempted_path: str | None = None  # The oracle deliberately withholds its private arguments.
     failed_workspace_reads: tuple[str, ...]
@@ -53,10 +55,13 @@ def path_recovery(state: AgentState) -> PathRecovery | None:
                 source = observation.source.text[:1800]
                 break
     execution = verification.observation.execution
+    directory = PurePosixPath(path).parent.as_posix() if path else "."
     return PathRecovery(
         source_path=path,
         source=source,
         verifier_working_directory=execution.working_directory if execution else None,
+        source_directory=directory,
+        directory_entries=state.directory_observations.get(directory),
         failed_workspace_reads=tuple(dict.fromkeys(state.failed_reads)),
         remaining_steps=state.step_limit - state.step_number + 1,
     )

@@ -11,6 +11,8 @@ from uuid import UUID
 from pydantic import ValidationError
 
 from bea.core.actions import Action, validation_details
+from bea.core.artifact_recovery import ArtifactRecovery, CandidateRevision
+from bea.core.audit import AuditFinding, check_finding
 from bea.core.config import Config
 from bea.core.contracts import (
     ArtifactStatus,
@@ -20,19 +22,28 @@ from bea.core.contracts import (
     validate_evidence_refs,
 )
 from bea.core.decision import Decision, NextAction, Proposal
-from bea.core.observations import Failure, Observation, VerificationResult, VerificationVerdict
+from bea.core.observations import (
+    Failure,
+    Observation,
+    VerificationResult,
+    VerificationSignal,
+    VerificationVerdict,
+)
 from bea.core.path_recovery import path_recovery
 from bea.core.planning import rank_actions, remember
 from bea.core.reasoning import WorldTracker
 from bea.core.state import AgentState, Task
-from bea.core.testgen import truncated_test_feedback
+from bea.core.testgen import TestDraftFeedback, truncated_test_feedback
 from bea.execution.base import ExecutionBackend, ExecutionError
+from bea.execution.workspace import WorkspaceExecutionBackend
 from bea.models.base import ModelBackend, ModelError
+from bea.tools.builtin import WriteJson
 from bea.tools.registry import ToolRegistry
 from bea.trajectories.models import StateSnapshot, StepTiming, Trajectory, TrajectoryStep
 from bea.trajectories.recorder import Recorder
 from bea.trajectories.storage import TrajectoryStorage
 from bea.verification.base import Verifier
+from bea.verification.public_tests import check_public_test
 
 logger = logging.getLogger(__name__)
 MAX_MODEL_RESPONSE = 100_000
@@ -60,6 +71,11 @@ class Attempt:
     repeated: bool = False
     inference_ms: float = 0
     tool_ms: float = 0
+    candidate: CandidateRevision | None = None
+    prechecked: ArtifactStatus | None = None
+    candidate_ms: float = 0
+    candidate_hash_ms: float = 0
+    source_binding_ms: float = 0
 
 
 class RepetitionGuard:
@@ -113,6 +129,106 @@ class Agent:
         self.storage = storage
         self.journal = journal
 
+    def _candidate(
+        self,
+        state: AgentState,
+        action: Action,
+        prepared: bytes,
+        finding: AuditFinding | None,
+        *,
+        track: bool,
+        minimal: bool,
+    ) -> tuple[CandidateRevision | None, ArtifactStatus | None, float, float]:
+        contract = state.task.public_contract
+        target = state.task.verify_artifact or (contract.artifact_path if contract else None)
+        operation = action.arguments.get("operation")
+        path = action.arguments.get("path")
+        if (
+            action.tool != "files"
+            or operation not in ("write", "write_json")
+            or not isinstance(path, str)
+            or not isinstance(self.backend, WorkspaceExecutionBackend)
+            or not (target and contract or state.original_json_keys)
+        ):
+            return None, None, 0, 0
+        authorized = self.backend.authorize_file_write(path)
+        if (contract and authorized != target) or (
+            not contract and authorized not in state.original_json_keys
+        ):
+            return None, None, 0, 0
+        content = (
+            WriteJson.model_validate_json(prepared).render()
+            if operation == "write_json"
+            else action.arguments.get("text")
+        )
+        if not isinstance(content, str):
+            return None, None, 0, 0
+        started = perf_counter()
+        digest = hashlib.sha256(content.encode()).hexdigest()
+        hash_ms = (perf_counter() - started) * 1000
+        inputs = self._source_revisions(state) if track else ()
+        started = perf_counter()
+        changed = (
+            tuple(
+                path
+                for path in contract.sources
+                if (source := state.observed_sources.get(path))
+                and not self.backend.matches_observed_source(source)
+            )
+            if contract
+            else ()
+        )
+        source_ms = (perf_counter() - started) * 1000
+        for path in changed:
+            del state.observed_sources[path]
+            state.recent_files.pop(path, None)
+            if state.file_evidence and state.file_evidence.path == path:
+                state.file_evidence = None
+            if state.latest_useful_observation and state.latest_useful_observation.path == path:
+                state.latest_useful_observation = None
+        if changed:
+            state.stale_sources = tuple(dict.fromkeys((*state.stale_sources, *changed)))
+        if state.stale_sources:
+            status = ArtifactStatus(
+                path=authorized,
+                stage="contract_error",
+                errors=(f"Re-read the changed source {state.stale_sources[0]!r} before writing.",),
+            )
+        elif contract:
+            status = self._contract_status(state, authorized, content, finding)
+        else:
+            status = configuration_preflight(
+                authorized,
+                content,
+                state.original_json_keys[authorized],
+                RetryLimit.declared(state.task.description),
+            )
+        status = status.model_copy(update={"artifact_sha256": digest})
+        if not track or not contract:
+            return None, status, hash_ms, source_ms
+        history = state.artifact_recovery or ArtifactRecovery(path=authorized)
+        if minimal:
+            inputs = (
+                *inputs,
+                ("", hashlib.sha256(contract.model_dump_json().encode()).hexdigest()),
+            )
+        return (
+            history.propose(content, status, inputs, digest=digest, minimal=minimal),
+            status,
+            hash_ms,
+            source_ms,
+        )
+
+    def _minimal_recovery(self, state: AgentState) -> bool:
+        contract = state.task.public_contract
+        return bool(contract and self.config.agent.reasoning.tracks_candidate(contract))
+
+    @staticmethod
+    def _source_revisions(state: AgentState) -> tuple[tuple[str, str], ...]:
+        return tuple(
+            sorted((path, source.sha256) for path, source in state.observed_sources.items())
+        )
+
     async def _attempt(
         self,
         state: AgentState,
@@ -154,15 +270,31 @@ class Agent:
                 else Decision.model_validate_json(raw)
             )
         except ValidationError as error:
+            detail = validation_details(error)
+            revision = None
+            if (
+                policy
+                and policy.rewrite_recovery
+                and state.task.public_contract
+                and state.task.verify_artifact
+            ):
+                history = state.artifact_recovery or ArtifactRecovery(
+                    path=state.task.verify_artifact
+                )
+                revision = history.propose(
+                    raw, None, self._source_revisions(state), parse_error=detail[:240]
+                )
             return Attempt(
                 raw,
                 None,
                 Observation(
                     success=False,
-                    stderr=validation_details(error),
+                    stderr=detail,
                     failure=Failure.MALFORMED_ACTION,
                 ),
                 inference_ms=inference_ms,
+                candidate=revision,
+                repeated=bool(revision and revision.repeated),
             )
         action = decision.action()
         try:
@@ -210,6 +342,63 @@ class Agent:
                 inference_ms=inference_ms,
             )
         repeated = guard.repeated(decision.hypothesis_id, tool.key)
+        candidate = None
+        checked = None
+        candidate_ms = 0.0
+        hash_ms = 0.0
+        source_ms = 0.0
+        rewrite = bool(policy and policy.rewrite_recovery)
+        audit_check = bool(policy and self._audit_consistency(state))
+        minimal = bool(policy and self._minimal_recovery(state))
+        if state.task.public_contract or state.original_json_keys:
+            started = perf_counter()
+            try:
+                candidate, checked, hash_ms, source_ms = self._candidate(
+                    state,
+                    action,
+                    tool.key[1],
+                    decision.finding if isinstance(decision, NextAction) else None,
+                    track=rewrite or audit_check or minimal,
+                    minimal=minimal,
+                )
+            except (ExecutionError, UnicodeError) as error:
+                return Attempt(
+                    raw,
+                    action,
+                    Observation(
+                        success=False,
+                        stderr=str(error),
+                        failure=error.failure
+                        if isinstance(error, ExecutionError)
+                        else Failure.TOOL_ERROR,
+                    ),
+                    decision=decision,
+                    inference_ms=inference_ms,
+                )
+            candidate_ms = (perf_counter() - started) * 1000
+            blocked_repeat = bool(candidate and candidate.repeated and (rewrite or minimal))
+            if checked and (checked.errors or blocked_repeat):
+                return Attempt(
+                    raw,
+                    action,
+                    Observation(
+                        success=False,
+                        stderr="These exact bytes were already rejected."
+                        if blocked_repeat
+                        else checked.errors[0],
+                        failure=Failure.REPEATED_ACTION
+                        if blocked_repeat
+                        else Failure.VERIFICATION_FAILED,
+                    ),
+                    decision=decision,
+                    repeated=blocked_repeat,
+                    inference_ms=inference_ms,
+                    candidate=candidate,
+                    prechecked=checked,
+                    candidate_ms=candidate_ms,
+                    candidate_hash_ms=hash_ms,
+                    source_binding_ms=source_ms,
+                )
         if repeated and (policy is None or policy.repetition_guard):
             return Attempt(
                 raw,
@@ -223,6 +412,11 @@ class Agent:
                 decision=decision,
                 repeated=True,
                 inference_ms=inference_ms,
+                candidate=candidate.model_copy(update={"repeated": True}) if candidate else None,
+                prechecked=checked,
+                candidate_ms=candidate_ms,
+                candidate_hash_ms=hash_ms,
+                source_binding_ms=source_ms,
             )
         if self.journal is not None:
             self.journal.before_action(state.step_number, *tool.key)
@@ -254,12 +448,19 @@ class Agent:
             repeated=repeated,
             inference_ms=inference_ms,
             tool_ms=(perf_counter() - started) * 1000,
+            candidate=candidate,
+            prechecked=checked,
+            candidate_ms=candidate_ms,
+            candidate_hash_ms=hash_ms,
+            source_binding_ms=source_ms,
         )
 
     def _preflight(self, state: AgentState, attempt: Attempt) -> ArtifactStatus | None:
+        if not attempt.dispatched and attempt.prechecked and attempt.prechecked.errors:
+            return attempt.prechecked
         contract = state.task.public_contract
         path = (
-            state.task.verify_artifact
+            state.task.verify_artifact or contract.artifact_path
             if contract
             else next(
                 (
@@ -291,28 +492,57 @@ class Agent:
                 errors=("Rewrite the artifact through the file tool.",),
             )
         if contract is not None:
-            reasoning = self.config.agent.reasoning
-            strict = reasoning.artifact_validation_v2
-            status = preflight(
-                contract,
-                path,
-                content,
-                state.observed_sources,
-                strict=strict,
-                parser_feedback=reasoning.test_generation != "legacy",
-                reporting_feedback=reasoning.path_reporting_recovery,
-            )
-            if reasoning.audit_workflow and contract.audit_report and status.stage == "ready":
-                errors = validate_evidence_refs(status.evidence, state.observed_sources)
-                if errors:
-                    status = status.model_copy(update={"stage": "contract_error", "errors": errors})
-            return status.model_copy(update={"artifact_sha256": artifact.sha256})
-        return configuration_preflight(
+            finding = attempt.decision.finding if isinstance(attempt.decision, NextAction) else None
+            return attempt.prechecked or self._contract_status(
+                state, path, content, finding
+            ).model_copy(update={"artifact_sha256": artifact.sha256})
+        return attempt.prechecked or configuration_preflight(
             path,
             content,
             state.original_json_keys[path],
             RetryLimit.declared(state.task.description),
         )
+
+    def _audit_consistency(self, state: AgentState) -> bool:
+        contract = state.task.public_contract
+        reasoning = self.config.agent.reasoning
+        return bool(
+            contract
+            and contract.audit_report
+            and reasoning.audit_consistency
+            and reasoning.audit_workflow
+            and "verdict" in contract.fields
+            and (
+                contract.shortest_evidence
+                or not contract.location_is_path
+                or reasoning.audit_workflow is True
+            )
+        )
+
+    def _contract_status(
+        self, state: AgentState, path: str, content: str, finding: AuditFinding | None
+    ) -> ArtifactStatus:
+        contract = state.task.public_contract
+        assert contract is not None
+        reasoning = self.config.agent.reasoning
+        status = preflight(
+            contract,
+            path,
+            content,
+            state.observed_sources,
+            strict=reasoning.artifact_validation_v2,
+            parser_feedback=reasoning.test_generation != "legacy",
+            reporting_feedback=reasoning.path_reporting_recovery
+            and not (reasoning.audit_workflow == "focused" and contract.audit_report),
+            test_adequacy=reasoning.test_adequacy or reasoning.compact_behavior_tests,
+        )
+        if contract.kind == "report" and status.stage == "ready":
+            errors = validate_evidence_refs(status.evidence, state.observed_sources)
+            if not errors and self._audit_consistency(state):
+                errors = check_finding(content, finding)
+            if errors:
+                status = status.model_copy(update={"stage": "contract_error", "errors": errors})
+        return status
 
     async def _verify(self, state: AgentState, attempt: Attempt) -> VerificationResult | None:
         after = state.task.verify_after
@@ -372,6 +602,7 @@ class Agent:
         world = WorldTracker(structured=structured, policy=policy)
         available = tuple(tool.name for tool in self.registry.available(self.backend))
         start = len(resume.steps) if resume is not None else 0
+        source_digests: dict[str, str] = {}
         if resume is not None:
             world.restore(state, resume.steps)
             state.failed_attempts = state.retries_after_failure = 0
@@ -384,11 +615,19 @@ class Agent:
                     tool = self.registry.prepare(prior.action, self.backend)
                 except ExecutionError:
                     continue
+                source = prior.observation.source
+                source_changed = bool(
+                    source
+                    and source.path in source_digests
+                    and source_digests[source.path] != source.sha256
+                )
+                if source:
+                    source_digests[source.path] = source.sha256
                 guard.restore(
                     prior.active_hypothesis,
                     tool.key,
                     prior.observation.success,
-                    prior.state_before.artifacts != prior.state_after.artifacts,
+                    prior.state_before.artifacts != prior.state_after.artifacts or source_changed,
                 )
         reason = "step limit reached"
         try:
@@ -401,7 +640,12 @@ class Agent:
                 timing = self.model.last_timing
                 if (
                     policy is not None
-                    and policy.test_generation == "adaptive"
+                    and (
+                        policy.test_generation in ("adaptive", "repair")
+                        or policy.rewrite_recovery
+                        or policy.compact_behavior_tests
+                        or policy.minimal_recovery
+                    )
                     and task.public_contract
                     and task.public_contract.kind == "python_test"
                     and task.verify_artifact
@@ -412,10 +656,14 @@ class Agent:
                         and attempt.raw is not None
                         and attempt.observation.failure == Failure.MALFORMED_ACTION
                     ):
-                        state.test_draft = truncated_test_feedback(
-                            attempt.raw, task.verify_artifact
+                        state.test_draft = (
+                            TestDraftFeedback(
+                                syntax="Length stop. Submit one complete test module."
+                            )
+                            if policy.compact_behavior_tests or policy.minimal_recovery
+                            else truncated_test_feedback(attempt.raw, task.verify_artifact)
                         )
-                    elif attempt.dispatched:
+                    elif attempt.dispatched or (attempt.prechecked is not None):
                         state.test_draft = None
                 active = state.active_hypothesis
                 if attempt.observation.execution is None:
@@ -423,19 +671,63 @@ class Agent:
                 artifact_changed = any(
                     state.artifacts.get(a.path) != a for a in attempt.observation.artifacts
                 )
-                state.update(attempt.action, attempt.observation)
+                source = attempt.observation.source
+                source_changed = bool(
+                    source
+                    and source.path in source_digests
+                    and source_digests[source.path] != source.sha256
+                )
+                if source:
+                    source_digests[source.path] = source.sha256
+                state.update(
+                    attempt.action,
+                    attempt.observation,
+                    count_failure=not (
+                        attempt.prechecked is not None
+                        and bool(attempt.prechecked.errors)
+                        and not attempt.repeated
+                    ),
+                )
                 if policy is not None and attempt.dispatched and attempt.action is not None:
                     remember(state, attempt.action, attempt.observation)
                 previous_verification = state.verification
                 started = perf_counter()
                 contract = self._preflight(state, attempt)
-                preflight_ms = (perf_counter() - started) * 1000
+                preflight_ms = (perf_counter() - started) * 1000 + attempt.candidate_ms
+                public = None
+                if (
+                    policy is not None
+                    and policy.test_adequacy
+                    and contract
+                    and contract.stage == "ready"
+                    and task.public_contract
+                    and task.public_contract.public_reference
+                    and attempt.action
+                    and isinstance(content := attempt.action.arguments.get("text"), str)
+                ):
+                    public = await check_public_test(
+                        self.backend,
+                        task.public_contract,
+                        state.observed_sources,
+                        contract.path,
+                        content,
+                    )
+                    if public:
+                        contract = contract.model_copy(
+                            update={
+                                "public_check": public,
+                                "stage": "rejected"
+                                if public.status == "rejected"
+                                else contract.stage,
+                            }
+                        )
                 if contract:
                     state.artifact_status = contract
                 started = perf_counter()
                 verification = (
                     None
-                    if contract and contract.stage == "contract_error"
+                    if (contract and contract.stage == "contract_error")
+                    or (public and public.status == "sandbox_error")
                     else await self._verify(state, attempt)
                 )
                 verification_ms = (perf_counter() - started) * 1000
@@ -447,6 +739,38 @@ class Agent:
                             else ("ready" if verification.passed else "rejected"),
                         }
                     )
+                candidate_state_ms = 0.0
+                if attempt.candidate and attempt.prechecked:
+                    artifact_path = attempt.prechecked.path
+                    started = perf_counter()
+                    rejected = bool(
+                        verification
+                        and not verification.passed
+                        and (
+                            not self._minimal_recovery(state)
+                            or verification.observation.signal
+                            in (
+                                VerificationSignal.MISMATCH,
+                                VerificationSignal.CANDIDATE_ERROR,
+                                VerificationSignal.SYNTAX_ERROR,
+                            )
+                        )
+                    )
+                    candidate = attempt.candidate.model_copy(
+                        update={
+                            "written": any(
+                                item.path == artifact_path
+                                and item.sha256 == attempt.candidate.sha256
+                                for item in attempt.observation.artifacts
+                            ),
+                            "rejected": attempt.candidate.repeated
+                            or rejected
+                            or bool(public and public.status == "rejected"),
+                        }
+                    )
+                    history = state.artifact_recovery or ArtifactRecovery(path=artifact_path)
+                    state.artifact_recovery = history.record(candidate)
+                    candidate_state_ms = (perf_counter() - started) * 1000
                 verification_changed = (
                     previous_verification is not None
                     and verification is not None
@@ -457,8 +781,10 @@ class Agent:
                     verification_changed |= (
                         previous_verification.observation.signal != verification.observation.signal
                     )
-                guard.record(attempt, artifact_changed or verification_changed)
+                guard.record(attempt, artifact_changed or verification_changed or source_changed)
                 failure = attempt.observation.failure
+                if public and public.status == "sandbox_error":
+                    failure = Failure.SANDBOX_ERROR
                 if contract and contract.errors:
                     failure = failure or Failure.VERIFICATION_FAILED
                 if verification is not None and not verification.passed:
@@ -537,6 +863,9 @@ class Agent:
                             tool_ms=attempt.tool_ms,
                             preflight_ms=preflight_ms,
                             verification_ms=verification_ms,
+                            candidate_hash_ms=attempt.candidate_hash_ms,
+                            candidate_state_ms=candidate_state_ms,
+                            source_binding_ms=attempt.source_binding_ms,
                             native=self.model.last_timing,
                         ),
                         state_after=StateSnapshot.capture(state),
