@@ -1,6 +1,14 @@
 # BEA
 
-**Beatrice Engine for Autonomy** is a local agent runtime that turns model output into typed tool requests, executes approved actions, and verifies the result independently of the model. The project includes a Python CLI, a React/TypeScript desktop workspace, SQLite-backed run history, and an evaluation harness for comparing agent behavior on fixed tasks.
+**Beatrice Engine for Autonomy** is a local personal AI assistant for research, coding, and everyday questions. It pairs local models with a desktop workspace for conversations, web pages, and projects. Underneath, the agent turns model output into typed tool requests, executes approved actions, and verifies results independently.
+
+## What BEA can do for you
+
+- **Pick up where you left off.** Continue saved conversations and return to a workspace with your browser tabs, bookmarks, and project files. The personal-assistant runtime also supports explicitly saved preferences.
+- **Research a question and show its sources.** Retrieve public documents, preserve excerpts with their source URLs, and attach selected material to a conversation. The [research code](src/bea/research.py) and [retrieval tests](tests/integration/test_specialist_evidence.py) show how the evidence is checked.
+- **Handle practical work.** Use exact arithmetic for supported calculations, inspect local project files, or review a coding task before BEA writes files and runs tests. The desktop activity view shows the actions and verification outcome.
+
+BEA includes the [Electron workspace](docs/reproduction.md#optional-desktop-workspace) and the Python engine. The Windows Gecko development build also demonstrated preference recall, source-cited answers, and local webpage alerts. The CLI quickstart exercises the engine without installing a desktop frontend or downloading a model.
 
 ## Run the demo
 
@@ -47,5 +55,6 @@ The tests exercise schema rejection, evidence offsets, approval checks, and work
 ## Scope and attribution
 
 BEA is an AI-assisted engineering project. The integration, experiments, and local verification code use upstream models, inference runtimes, and libraries. The [technical notes](docs/reproduction.md) identify those dependencies and the limits of the measured results. Sample data are synthetic. Keep credentials, local state, and personal run logs outside any published checkout.
+
 
 [MIT license](LICENSE)
