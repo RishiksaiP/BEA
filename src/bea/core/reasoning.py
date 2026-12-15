@@ -191,9 +191,15 @@ class WorldTracker:
         observation: Observation,
         source: EvidenceSource,
         step: int,
+        decision: Proposal | None,
     ) -> tuple[EvidenceRelationship, EvidenceRef | None]:
         rule = idea.evidence_rule
         if rule is None or rule.source != source:
+            return "neutral", None
+        test = rule.discriminating_test
+        if test is not None and (
+            decision is None or test.tool != decision.tool or test.arguments != decision.arguments
+        ):
             return "neutral", None
         output = f"{observation.stdout}\n{observation.stderr}"
 
@@ -229,6 +235,7 @@ class WorldTracker:
         observations: list[tuple[EvidenceSource, Observation]],
         passed: bool,
         failure_type: FailureType | None,
+        decision: Proposal | None,
     ) -> tuple[EvidenceRelationship, bool, bool]:
         active = state.active_hypothesis
         relationship: EvidenceRelationship = "neutral"
@@ -237,7 +244,9 @@ class WorldTracker:
             if idea.status in ("rejected", "resolved"):
                 continue
             for source, observation in observations:
-                match, evidence = self._match(idea, observation, source, state.step_number)
+                match, evidence = self._match(
+                    idea, observation, source, state.step_number, decision
+                )
                 if evidence is None:
                     continue
                 if idea.id == active and relationship != "contradicts":
@@ -262,7 +271,11 @@ class WorldTracker:
                     }
                 )
             if idea.id == active and idea.status != "rejected":
-                if passed:
+                if passed and (
+                    idea.evidence_rule is None
+                    or idea.evidence_rule.discriminating_test is None
+                    or idea.supporting_evidence
+                ):
                     idea = idea.model_copy(
                         update={"status": "resolved", "updated_step": state.step_number},
                     )
@@ -336,7 +349,9 @@ class WorldTracker:
         if self.policy is not None and failure_type == FailureType.VERIFICATION_FAILED:
             failure_type = None
         relationship, changed, recovered = (
-            self._assess_ideas(state, witnesses, passed, failure_type)
+            self._assess_ideas(
+                state, witnesses, passed, failure_type, decision if dispatched else None
+            )
             if self.structured and (self.policy is None or self.policy.hypotheses)
             else ("neutral", False, False)
         )

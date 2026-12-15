@@ -75,11 +75,7 @@ def worker() -> None:
     print(reply if len(reply) <= 4096 else "")
 
 
-def main() -> None:
-    if sys.argv[1] == "--worker":
-        worker()
-        return
-    request = json.loads(sys.argv[1])
+def run_batches(request: dict[str, Any]) -> list[str]:
     batches = []
     for calls in request["batches"]:
         result = subprocess.run(
@@ -100,7 +96,18 @@ def main() -> None:
             check=False,
         )
         batches.append(result.stdout if not result.stderr and result.returncode == 0 else "")
-    print(json.dumps(batches))
+    return batches
+
+
+def main() -> None:
+    if sys.argv[1] == "--worker":
+        worker()
+        return
+    request = json.loads(sys.argv[1])
+    if "projects" in request:
+        print(json.dumps([run_batches(entry) for entry in request["projects"]]))
+    else:
+        print(json.dumps(run_batches(request)))
 
 
 if __name__ == "__main__":

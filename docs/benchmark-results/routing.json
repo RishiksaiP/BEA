@@ -1,0 +1,223 @@
+{
+  "task": "Routing on synthetic text tasks with trusted downstream arguments",
+  "initial_sealed": {
+    "deterministic": {
+      "cases": 24,
+      "verified": 0,
+      "correct": 0,
+      "abstentions": 24,
+      "unnecessary_delegations": 0,
+      "median_latency_ms": 0.007200011168606579
+    },
+    "logistic-1": {
+      "cases": 24,
+      "verified": 12,
+      "correct": 12,
+      "abstentions": 0,
+      "unnecessary_delegations": 6,
+      "median_latency_ms": 0.056899996707215905
+    },
+    "neural-1": {
+      "cases": 24,
+      "verified": 5,
+      "correct": 5,
+      "abstentions": 0,
+      "unnecessary_delegations": 8,
+      "median_latency_ms": 0.04449998959898949
+    },
+    "logistic-2": {
+      "cases": 24,
+      "verified": 10,
+      "correct": 10,
+      "abstentions": 0,
+      "unnecessary_delegations": 4,
+      "median_latency_ms": 0.03579999611247331
+    },
+    "neural-2": {
+      "cases": 24,
+      "verified": 8,
+      "correct": 8,
+      "abstentions": 0,
+      "unnecessary_delegations": 5,
+      "median_latency_ms": 0.045599997974932194
+    },
+    "logistic-4": {
+      "cases": 24,
+      "verified": 18,
+      "correct": 18,
+      "abstentions": 0,
+      "unnecessary_delegations": 4,
+      "median_latency_ms": 0.03890000516548753
+    },
+    "logistic-4-gated": {
+      "cases": 24,
+      "verified": 1,
+      "correct": 1,
+      "abstentions": 23,
+      "unnecessary_delegations": 0,
+      "median_latency_ms": 0.03890000516548753
+    },
+    "neural-4": {
+      "cases": 24,
+      "verified": 12,
+      "correct": 12,
+      "abstentions": 0,
+      "unnecessary_delegations": 7,
+      "median_latency_ms": 0.05699999746866524
+    },
+    "neural-4-gated": {
+      "cases": 24,
+      "verified": 12,
+      "correct": 12,
+      "abstentions": 3,
+      "unnecessary_delegations": 4,
+      "median_latency_ms": 0.05699999746866524
+    },
+    "bea-base": {
+      "cases": 24,
+      "verified": 16,
+      "correct": 16,
+      "abstentions": 0,
+      "unnecessary_delegations": 2,
+      "median_latency_ms": 251.3407999795163
+    },
+    "qwen-official-baseline": {
+      "cases": 24,
+      "verified": 17,
+      "correct": 17,
+      "abstentions": 0,
+      "unnecessary_delegations": 2,
+      "median_latency_ms": 183.8226499967277
+    }
+  },
+  "fresh_holdout": {
+    "deterministic": {
+      "cases": 30,
+      "verified": 0,
+      "correct": 0,
+      "abstentions": 30,
+      "unnecessary_delegations": 0,
+      "median_latency_ms": 0.0044000043999403715
+    },
+    "logistic-1": {
+      "cases": 30,
+      "verified": 10,
+      "correct": 10,
+      "abstentions": 0,
+      "unnecessary_delegations": 8,
+      "median_latency_ms": 0.03359999391250312
+    },
+    "neural-1": {
+      "cases": 30,
+      "verified": 8,
+      "correct": 8,
+      "abstentions": 0,
+      "unnecessary_delegations": 9,
+      "median_latency_ms": 0.04600000102072954
+    },
+    "logistic-2": {
+      "cases": 30,
+      "verified": 17,
+      "correct": 17,
+      "abstentions": 0,
+      "unnecessary_delegations": 7,
+      "median_latency_ms": 0.034550001146271825
+    },
+    "neural-2": {
+      "cases": 30,
+      "verified": 11,
+      "correct": 11,
+      "abstentions": 0,
+      "unnecessary_delegations": 5,
+      "median_latency_ms": 0.04665000597015023
+    },
+    "logistic-4": {
+      "cases": 30,
+      "verified": 21,
+      "correct": 21,
+      "abstentions": 0,
+      "unnecessary_delegations": 4,
+      "median_latency_ms": 0.036850018659606576
+    },
+    "logistic-4-gated": {
+      "cases": 30,
+      "verified": 6,
+      "correct": 6,
+      "abstentions": 23,
+      "unnecessary_delegations": 0,
+      "median_latency_ms": 0.036850018659606576
+    },
+    "neural-4": {
+      "cases": 30,
+      "verified": 17,
+      "correct": 17,
+      "abstentions": 0,
+      "unnecessary_delegations": 8,
+      "median_latency_ms": 0.05329999839887023
+    },
+    "neural-4-gated": {
+      "cases": 30,
+      "verified": 17,
+      "correct": 17,
+      "abstentions": 2,
+      "unnecessary_delegations": 6,
+      "median_latency_ms": 0.05329999839887023
+    },
+    "deterministic-procedure": {
+      "cases": 30,
+      "verified": 17,
+      "correct": 17,
+      "abstentions": 13,
+      "unnecessary_delegations": 0,
+      "median_latency_ms": 0.008600007276982069
+    },
+    "logistic-calibrated": {
+      "cases": 30,
+      "verified": 17,
+      "correct": 17,
+      "abstentions": 11,
+      "unnecessary_delegations": 1,
+      "median_latency_ms": 0.037550023989751935
+    },
+    "logistic-with-fallback": {
+      "cases": 30,
+      "verified": 20,
+      "correct": 20,
+      "abstentions": 8,
+      "unnecessary_delegations": 1,
+      "median_latency_ms": 0.049650014261715114
+    },
+    "bea-base/131": {
+      "cases": 30,
+      "verified": 21,
+      "correct": 21,
+      "abstentions": 0,
+      "unnecessary_delegations": 2,
+      "median_latency_ms": 254.54620001255535
+    },
+    "bea-base/132": {
+      "cases": 30,
+      "verified": 22,
+      "correct": 22,
+      "abstentions": 0,
+      "unnecessary_delegations": 2,
+      "median_latency_ms": 266.51200000196695
+    },
+    "qwen-official-baseline/131": {
+      "cases": 30,
+      "verified": 22,
+      "correct": 22,
+      "abstentions": 0,
+      "unnecessary_delegations": 1,
+      "median_latency_ms": 221.2459000002127
+    },
+    "qwen-official-baseline/132": {
+      "cases": 30,
+      "verified": 22,
+      "correct": 22,
+      "abstentions": 0,
+      "unnecessary_delegations": 1,
+      "median_latency_ms": 214.2189000005601
+    }
+  }
+}

@@ -57,11 +57,11 @@ class Job:
         if not self.handle:
             raise ctypes.WinError(ctypes.get_last_error())
 
-    def limit(self) -> None:
+    def limit(self, *, processes: int = 1) -> None:
         limits = ExtendedLimits()
         # Active process, job memory, kill on final handle close.
         limits.basic.flags = 0x0008 | 0x0200 | 0x2000
-        limits.basic.active_processes = 1
+        limits.basic.active_processes = processes
         limits.job_memory = HOST_COMMIT_MIB << 20
         cpu = CpuLimits(0x1 | 0x4, HOST_CPU_PERCENT * 100)
         for kind, value in ((9, limits), (15, cpu)):
@@ -86,10 +86,10 @@ class Job:
 
 
 @contextmanager
-def limited_job() -> Iterator[Job]:
+def limited_job(*, processes: int = 1) -> Iterator[Job]:
     job = Job()
     try:
-        job.limit()
+        job.limit(processes=processes)
         yield job
     finally:
         job.close()

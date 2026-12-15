@@ -1,11 +1,18 @@
 """Typed claims, evidence, and hypotheses in the agent's world state."""
 
 from enum import StrEnum
-from typing import Annotated, Literal
+from typing import Annotated, Literal, Self
 
-from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, StringConstraints
+from pydantic import (
+    BaseModel,
+    BeforeValidator,
+    ConfigDict,
+    Field,
+    StringConstraints,
+    model_validator,
+)
 
-from bea.core.actions import ShortText
+from bea.core.actions import ShortText, ToolCall
 from bea.core.observations import VerificationSignal
 
 HypothesisId = Annotated[str, StringConstraints(pattern=r"^H[1-9][0-9]*$", max_length=5)]
@@ -28,12 +35,29 @@ class EvidenceRule(BaseModel, frozen=True):
     model_config = ConfigDict(extra="forbid")
 
     source: EvidenceSource
+    discriminating_test: ToolCall | None = None
     supports: Witness | None = None
     contradicts: Witness | None = None
     supports_signal: VerificationSignal | None = None
     contradicts_signal: VerificationSignal | None = None
     supports_exit_code: int | None = None
     contradicts_exit_code: int | None = None
+
+    @model_validator(mode="after")
+    def require_expected_outcome(self) -> Self:
+        if self.discriminating_test is not None and all(
+            value is None
+            for value in (
+                self.supports,
+                self.contradicts,
+                self.supports_signal,
+                self.contradicts_signal,
+                self.supports_exit_code,
+                self.contradicts_exit_code,
+            )
+        ):
+            raise ValueError("A discriminating test needs a predeclared outcome.")
+        return self
 
 
 class HypothesisProposal(BaseModel, frozen=True):

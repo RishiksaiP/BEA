@@ -1,105 +1,51 @@
 # BEA
 
-## What BEA is
+**Beatrice Engine for Autonomy** is a local agent runtime that turns model output into typed tool requests, executes approved actions, and verifies the result independently of the model. The project includes a Python CLI, a React/TypeScript desktop workspace, SQLite-backed run history, and an evaluation harness for comparing agent behavior on fixed tasks.
 
-Beatrice Engine for Autonomy is an experimental local autonomous cybersecurity research agent focused on tool use, verification, structured state, and learning from executable trajectories.
+## Run the demo
 
-## BEA 0.2C
-
-BEA tracks observed facts, open questions, and competing hypotheses while it runs bounded tasks. Managed runs require an operator engagement and use the trusted Docker profile. Live inference accepts only allowlisted, hash-pinned abliterated checkpoints. Use `--model mock` for deterministic runs without a GPU or model download.
-
-## Architecture
-
-A task becomes typed world state. The model chooses a hypothesis and one action. BEA validates both, dispatches the action, and tests the hypothesis against available evidence. The verifier decides task success. The trajectory records the state and evidence behind each decision. See [Architecture](docs/architecture.md).
-
-## Requirements and installation
-
-Python 3.12+, Git, and [uv](https://docs.astral.sh/uv/getting-started/installation/). Isolated execution also needs a local Linux Docker daemon or Docker Desktop in Linux-container mode, with CPU, memory, swap, PID limits and the built-in seccomp profile. GNU Make provides convenience targets.
+From the repository root, use Python 3.12+ and [uv](https://docs.astral.sh/uv/getting-started/installation/). The quickstart needs no model weights, GPU, API key, or Docker daemon.
 
 ```sh
 uv sync --locked
-uv run --locked bea sandbox build
-uv run --locked bea sandbox status
-uv run --locked bea doctor --model mock
+uv run --locked python scripts/run_demo.py --backend local --model mock
+uv run --locked bea capability-plan "Calculate 41 + 3, then split the total into groups of 9."
 ```
 
-The local model is Huihui-Qwen3-8B-abliterated-v2 Q4_K_M. The native configuration uses a single-slot loopback llama-server and an explicit GGUF path. The existing Ollama configuration also accepts the pinned checkpoint. [Native setup](docs/phase1.md) · [Model provenance](docs/models.md)
+The first command after setup runs BEA’s real controller against a bundled calculator fixture. A scripted model proposes actions so the run is repeatable. Pytest disproves the initial diagnosis, the controller records the evidence and switches hypotheses, and a final pytest run checks the repair. Expect four steps, `COMMAND_PASSED`, and a JSON trajectory path. This demo executes the bundled tests locally in a disposable fixture copy.
 
-## Running BEA
+The second demo validates two dependent tool calls and returns structured JSON. Expect a verified total of `44` and `{"complete":4,"leftover":8}`. The workflow writes to SQLite. `uv run --locked bea audit verify` checks the local audit chain.
 
-Place a trusted project in a dedicated, secret-free directory and authorize its exact path in an engagement manifest. A zero exit from the allowlisted `--verify` command produces `COMMAND_PASSED`. Packaged `--case` tasks can produce `VERIFIED_SUCCESS` through their trusted gates.
+## What to inspect
+
+| Area | Implementation | Where to start |
+| --- | --- | --- |
+| Agents and structured outputs | Pydantic action schemas, dispatch against a tool registry, scoped writes, budget limits, and revision-bound observations | [Action schema](src/bea/core/actions.py), [controller](src/bea/core/agent.py), [tool registry](src/bea/tools/registry.py) |
+| Retrieval and evidence | Scoped HTTPS document collection, lexical search over saved text with SQLite FTS5/BM25, and excerpts checked against source offsets | [Document retrieval](src/bea/research.py), [FTS5 ranker](src/bea/managed/evidence_search.py), [retrieval tests](tests/integration/test_specialist_evidence.py) |
+| SQL and application UI | SQLite audit and checkpoint tables, indexed recall, and a React/TypeScript Electron workspace with project navigation, an editor, and activity history | [Python ledger](src/bea/managed/ledger.py), [desktop SQLite store](apps/desktop/src/main/store.ts), [workspace](apps/desktop/src/renderer/App.tsx) |
+| LLM evaluation | Matched local-model trials, public test results, sealed fixture replay, negative controls, and retained failures | [Evaluation runner](scripts/compare_local_models.py), [independent oracle](src/bea/verification/oracle.py), [selected measurements](docs/reproduction.md) |
+
+## What changed after testing
+
+| Question | Observed result | Decision |
+| --- | --- | --- |
+| Can the evaluator trust passing public tests? | A passing repair failed sealed replay. In a targeted two-seed fixture, batching source reads and reserving final verification moved verified completion from **0/2 to 2/2**. | Track public test outcomes and independent acceptance separately. Treat the gain as fixture-level evidence. |
+| Is a small classifier a useful routing baseline? | TF-IDF logistic regression verified **18/24** versus **17/24** for an 8B baseline on one cohort. On a fresh cohort it scored **21/30** versus **22/30**, with **0.037 ms** median CPU routing latency. | Keep it experimental. The first accuracy lead did not replicate. |
+| Can shared attention heads reduce memory? | A Python grouped-query attention reference passed **48/48** synthetic numerical comparisons. Two KV heads used **64 KiB** versus **256 KiB** in the explicitly expanded reference at 256 positions. | Count K/V payload savings separately from model quality, execution time, and total memory. |
+
+See [methods, source excerpts, and machine-readable results](docs/reproduction.md).
+
+## Test and run with a local model
 
 ```sh
-uv run --locked bea run --engagement configs/engagement.example.yaml --config configs/models/llama.example.yaml --approve write --task "Fix the failing tests" --verify "pytest -q"
-uv run --locked bea status
-uv run --locked bea resume TASK_ID
-uv run --locked bea cancel TASK_ID
-uv run --locked bea audit verify
-uv run --locked bea tools
-uv run --locked bea version
+uv run --locked python -c "from pathlib import Path; Path('.bea').mkdir(exist_ok=True)"
+uv run --locked pytest -q --basetemp=.bea/pytest tests/integration/test_capability_runtime.py tests/integration/test_specialist_evidence.py
 ```
 
-`--verify` is parsed as exact argv and launched inside Docker. SQLite stores scoped task history, evidence, and verified summaries. Use `--pause-after` to stop at a completed checkpoint.
+The tests exercise schema rejection, evidence offsets, approval checks, and workflow persistence. The optional live path uses a pinned, locally installed model. Managed repair requires Linux Docker and a manifest granting the precise tools, paths, and verifier command. See the [optional setup](docs/reproduction.md#optional-live-model) and the [model registry](src/bea/models/registry.yaml).
 
-The repository's fixture-only development demo retains an explicit local backend. Managed `bea run` accepts the Docker profile.
+## Scope and attribution
 
-## Running the demo
+BEA is an AI-assisted engineering project. The integration, experiments, and local verification code use upstream models, inference runtimes, and libraries. The [technical notes](docs/reproduction.md) identify those dependencies and the limits of the measured results. Sample data are synthetic. Keep credentials, local state, and personal run logs outside any published checkout.
 
-```sh
-make demo
-uv run --locked python scripts/run_demo.py --backend docker --model qwen --repair
-```
-
-The recovery demo begins with a report that pytest cannot collect the tests. The mock sees failed assertions, drops the collection hypothesis, and switches to inspecting and repairing the implementation. Qwen chooses its own action sequence from the same report. Each run creates a fresh fixture and reports its JSON trajectory path. Use `make demo-local` or `--backend local` for a trusted local run.
-
-## Evaluating recovery
-
-```sh
-uv run --locked bea eval recovery --trials 3 --jobs 2
-uv run --locked bea eval recovery --ablate --trials 3 --jobs 4
-uv run --locked bea eval replay logic --workspace workspace/my-project
-```
-
-The benchmark compares three reasoning loops on eight repair cases and one immutable control. All arms share the selected abliterated model, seeds, tools, step limit, task wording, and Docker verifier. Use `--arm` to select individual arms or `--ablate` to test policy components. With llama-server, use `--jobs 1`. The runner saves `table.txt`, `trials.jsonl`, and `summary.json`. Control trials are reported separately from repair success rates.
-
-The benchmark and replay commands use controller-owned manifests. The oracle copies declared artifacts into read-only snapshots, mounts a read-only driver, and runs candidate workers without workspace startup hooks. The controller evaluates basic checks, hidden checks, boundary cases, and invariants. A second fresh sandbox must pass the full suite and a replay holdout. Sensitive workspace files trigger an additional clean pass. The runner independently re-audits each accepted artifact before counting it.
-
-## Configuration
-
-`configs/default.yaml` documents defaults, `configs/models/qwen3_8b.yaml` sets Qwen runtime options, and `configs/environments/` contains Docker and trusted local profiles. Each file can be loaded separately with `--config`. Combine sections in one YAML file when customizing both model and execution. Relative paths are resolved from the working directory. Environment overrides are listed in `.env.example`. Keep the operator's `.env` outside the mounted workspace.
-
-## Development and testing
-
-```sh
-make check
-make sandbox-check
-make doctor
-make demo
-```
-
-Without Make, run `uv run --locked ruff check`, `uv run --locked ruff format --check`, `uv run --locked mypy`, and `uv run --locked pytest`. The regular suite skips live Docker tests if its prerequisites are absent. `make sandbox-check` requires them. See [Development](docs/development.md) for the equivalent command and the trajectory schema.
-
-## Project structure
-
-```text
-configs/      defaults, model profile, execution policy
-docker/       minimal Linux execution image
-docs/         architecture and development
-scripts/      doctor wrapper and demo entry point
-src/bea/      CLI, core, models, tools, execution, verification, trajectories
-tests/        unit tests, integration test, and demo fixture
-trajectories/ generated run records
-workspace/    local task inputs and demo copies
-```
-
-## Roadmap
-
-Use the recovery benchmark to identify and address regressions in structured recovery before expanding agent capabilities.
-
-## Security and authorized use
-
-Use BEA only on owned or explicitly authorized systems and isolated labs. Docker mounts the workspace read-only for commands and the verifier. The file tool handles edits. Keep credentials and any data you want to withhold from model-controlled code outside the workspace. Local subprocesses require opt-in and run with the host user's filesystem and network permissions. Review trajectory files before sharing them. [Isolation boundary](docs/architecture.md)
-
-## License
-
-[MIT](LICENSE)
+[MIT license](LICENSE)

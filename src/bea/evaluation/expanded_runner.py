@@ -218,7 +218,7 @@ async def run_expanded(
     config = config.model_copy(deep=True)
     config.model.registered_model()
     if config.model.provider not in ("llama", "qwen"):
-        raise ValueError("Expanded evaluation requires a registered abliterated runtime.")
+        raise ValueError("Expanded evaluation requires a registered local runtime.")
     config.execution.backend = "docker"
     config.trajectory.enabled = True
     config.trajectory.directory = output / "trajectories"

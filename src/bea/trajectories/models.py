@@ -1,17 +1,26 @@
 """Versioned, reloadable trajectory records."""
 
 from datetime import datetime
+from enum import StrEnum
 from pathlib import Path
 from typing import Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, model_validator
+from pydantic import (
+    BaseModel,
+    Field,
+    SerializerFunctionWrapHandler,
+    model_serializer,
+    model_validator,
+)
 
 from bea.core.actions import Action
 from bea.core.artifact_recovery import ArtifactRecovery
 from bea.core.audit import AuditFinding
-from bea.core.config import Config
+from bea.core.budgets import RunUsage
+from bea.core.config import Config, ModelConfig
 from bea.core.contracts import ArtifactStatus
+from bea.core.handoff import WorkspaceRevision
 from bea.core.observations import Artifact, Failure, Observation, VerificationResult
 from bea.core.state import ActionScore, AgentState, AttemptCounts, RunStatus, Task
 from bea.core.testgen import TestDraftFeedback
@@ -59,6 +68,7 @@ class StateSnapshot(BaseModel):
     artifact_contract: ArtifactStatus | None = None
     artifact_recovery: ArtifactRecovery | None = None
     test_draft: TestDraftFeedback | None = None
+    usage: RunUsage = Field(default_factory=RunUsage)
 
     @classmethod
     def capture(cls, state: AgentState) -> "StateSnapshot":
@@ -81,6 +91,7 @@ class StateSnapshot(BaseModel):
             artifact_contract=state.artifact_status,
             artifact_recovery=state.artifact_recovery,
             test_draft=state.test_draft,
+            usage=state.usage.model_copy(),
         )
 
 
@@ -119,6 +130,36 @@ class TrajectoryStep(BaseModel):
     audit_finding: AuditFinding | None = None
 
 
+class SpecialistSwitch(BaseModel, frozen=True):
+    after_step: int
+    from_identity: str
+    from_provenance: ModelProvenance
+    from_profile: ModelConfig
+    to_provenance: ModelProvenance
+    from_prompt_sha256: str | None
+    revision: WorkspaceRevision
+
+
+class TaskPhase(StrEnum):
+    PENDING = "PENDING"
+    RUNNING = "RUNNING"
+    VERIFYING = "VERIFYING"
+    REPLANNING = "REPLANNING"
+    COMPLETED = "COMPLETED"
+    PARTIAL_SUCCESS = "PARTIAL_SUCCESS"
+    FAILED_VERIFICATION = "FAILED_VERIFICATION"
+    STALLED = "STALLED"
+    BUDGET_EXHAUSTED = "BUDGET_EXHAUSTED"
+    BLOCKED = "BLOCKED"
+    INTERRUPTED = "INTERRUPTED"
+    CANCELLED = "CANCELLED"
+
+
+class PhaseEvent(BaseModel, frozen=True):
+    phase: TaskPhase
+    step: int = Field(ge=0)
+
+
 class Trajectory(BaseModel):
     schema_version: Literal["0.1", "0.2", "0.3", "0.4", "0.5"] = "0.5"
     trajectory_id: UUID
@@ -138,6 +179,20 @@ class Trajectory(BaseModel):
     benchmark_task_id: str | None = None
     trial_seed: int | None = None
     evaluation_strategy: Literal["simple", "structured"] | None = None
+    workspace_revision: WorkspaceRevision | None = None
+    specialist_switch: SpecialistSwitch | None = None
+    phases: list[PhaseEvent] = Field(default_factory=list)
+
+    @model_serializer(mode="wrap")
+    def serialize(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        if self.workspace_revision is None:
+            data.pop("workspace_revision", None)
+        if self.specialist_switch is None:
+            data.pop("specialist_switch", None)
+        if not self.phases:
+            data.pop("phases", None)
+        return data
 
     @model_validator(mode="before")
     @classmethod

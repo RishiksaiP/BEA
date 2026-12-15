@@ -218,6 +218,9 @@ async def execute_trial(
         "minimal_recovery": requested.minimal_recovery,
         "compact_behavior_tests": requested.compact_behavior_tests,
         "minimal_audit_correction": requested.minimal_audit_correction,
+        "configuration_completion": requested.configuration_completion,
+        "explicit_configuration_check": requested.explicit_configuration_check,
+        "source_patching": requested.source_patching,
     }
     if strategy in ABLATIONS:
         settings[ABLATIONS[strategy]] = False
@@ -344,7 +347,7 @@ async def run_recovery(
     config = config.model_copy(deep=True)
     config.execution.backend = "docker"
     if config.model.provider not in ("llama", "qwen"):
-        raise ValueError("Recovery evaluation requires an abliterated local inference runtime.")
+        raise ValueError("Recovery evaluation requires a registered local inference runtime.")
     if config.model.provider == "llama" and jobs != 1:
         raise ValueError("Use --jobs 1 with the single-slot llama-server.")
     model_id = config.model.registered_model().model_id

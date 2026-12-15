@@ -3,9 +3,9 @@
 import ast
 import io
 import tokenize
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class QualityIssue(BaseModel, frozen=True):
@@ -33,6 +33,27 @@ class PublicTestResult(BaseModel, frozen=True):
     status: Literal["passed", "rejected", "unavailable", "sandbox_error"]
     detail: str
     elapsed_ms: float = 0
+
+
+JsonKind = Literal["null", "boolean", "integer", "number", "string", "array", "object"]
+PublicPath = Annotated[tuple[Annotated[str, Field(max_length=48)] | int, ...], Field(max_length=6)]
+
+
+class PublicExampleMismatch(BaseModel, frozen=True):
+    example_number: Annotated[int, Field(ge=1, le=8)]
+    path: PublicPath = ()
+    difference: Literal["type", "length", "missing_key", "unexpected_key", "value"]
+    expected_type: JsonKind
+    observed_type: JsonKind
+    expected_length: int | None = None
+    observed_length: int | None = None
+    observed_matches_public_input: PublicPath | None = None
+
+
+class PublicExampleResult(PublicTestResult, frozen=True):
+    cache_key: str | None = None
+    reused: bool = False
+    mismatch: PublicExampleMismatch | None = None
 
 
 def _names(node: ast.AST) -> set[str]:

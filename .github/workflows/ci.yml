@@ -1,0 +1,26 @@
+name: CI
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  offline:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install locked dependencies
+        run: |
+          python -m pip install uv
+          uv sync --locked
+      - name: Verify structured workflows and retrieval
+        run: uv run --locked pytest -q tests/integration/test_capability_runtime.py tests/integration/test_specialist_evidence.py
+      - name: Run the bundled recovery fixture
+        run: uv run --locked python scripts/run_demo.py --backend local --model mock
+      - name: Check grouped-query attention against the dense reference
+        run: uv run --locked python scripts/eval_grouped_attention.py --output .bea/attention-results.json

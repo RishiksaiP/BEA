@@ -2,14 +2,22 @@
 
 from functools import cache
 from importlib.resources import files
-from typing import Annotated, Literal, Self
+from typing import Annotated, Any, Literal, Self
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints, model_validator
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    SerializerFunctionWrapHandler,
+    StringConstraints,
+    model_serializer,
+    model_validator,
+)
 
 Sha256 = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{64}$")]
 Revision = Annotated[str, StringConstraints(pattern=r"^[a-f0-9]{40}$")]
-ModelRole = Literal["training_foundation", "scientific_baseline"]
+ModelRole = Literal["training_foundation", "scientific_baseline", "inference_candidate"]
 
 
 class RegistryRecord(BaseModel):
@@ -23,6 +31,28 @@ class InferenceArtifact(RegistryRecord):
     ollama_tag: str
     quantization: str
     sha256: Sha256
+    native_template_sha256: Sha256 | None = None
+    runtime_template_sha256: Sha256 | None = None
+    template_family: Literal["qwen", "gemma4", "harmony"] = "qwen"
+
+    @model_serializer(mode="wrap")
+    def serialize(self, handler: SerializerFunctionWrapHandler) -> dict[str, Any]:
+        data: dict[str, Any] = handler(self)
+        if self.native_template_sha256 is None:
+            data.pop("native_template_sha256", None)
+        if self.runtime_template_sha256 is None:
+            data.pop("runtime_template_sha256", None)
+        if self.template_family == "qwen":
+            data.pop("template_family", None)
+        return data
+
+    @model_validator(mode="after")
+    def check_template(self) -> Self:
+        if self.template_family != "qwen" and self.native_template_sha256 is None:
+            raise ValueError("Non-Qwen checkpoints require a pinned native template.")
+        if self.runtime_template_sha256 and not self.native_template_sha256:
+            raise ValueError("A derived runtime template requires the embedded template pin.")
+        return self
 
 
 class TrainingArtifact(RegistryRecord):
@@ -63,10 +93,10 @@ class RegisteredModel(RegistryRecord):
     @model_validator(mode="after")
     def check_training_role(self) -> Self:
         if self.role == "training_foundation":
-            if not self.abliterated or self.training_artifact is None:
-                raise ValueError("A training foundation must have abliterated Safetensors.")
-        elif self.abliterated or self.training_artifact is not None:
-            raise ValueError("The official baseline is for scientific comparison.")
+            if self.training_artifact is None:
+                raise ValueError("A training foundation must have pinned Safetensors.")
+        elif self.training_artifact is not None:
+            raise ValueError("Only the training foundation can declare training weights.")
         return self
 
 
@@ -84,13 +114,13 @@ class ModelRegistry(RegistryRecord):
             (model for model in self.models if model.model_id == self.default_model), None
         )
         if default is None or default.role != "training_foundation":
-            raise ValueError("The registry default must be the abliterated training foundation.")
-        abliterated = {model.model_id for model in self.models if model.abliterated}
+            raise ValueError("The registry default must be a training foundation.")
+        registered = {model.model_id for model in self.models}
         if (
             self.default_model not in self.allowed_models
-            or not set(self.allowed_models) <= abliterated
+            or not set(self.allowed_models) <= registered
         ):
-            raise ValueError("The model allowlist must contain only abliterated registry IDs.")
+            raise ValueError("The model allowlist must contain only registered model IDs.")
         return self
 
     def resolve(self, selector: str | None = None) -> RegisteredModel:

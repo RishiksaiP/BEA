@@ -6,6 +6,7 @@ import re
 import stat
 from abc import abstractmethod
 from collections.abc import Iterable
+from itertools import islice
 from pathlib import Path, PurePosixPath
 from tempfile import NamedTemporaryFile
 from time import monotonic
@@ -17,6 +18,8 @@ from bea.execution.base import ExecutionBackend, ExecutionContext, ExecutionErro
 
 WINDOWS_DEVICE = re.compile(r"(?i)con|conin\$|conout\$|prn|aux|nul|com[0-9¹²³]|lpt[0-9¹²³]")
 EXECUTABLE_NAME = re.compile(r"[a-zA-Z0-9][a-zA-Z0-9_.-]*")
+SEARCH_ENTRY_LIMIT = 512
+SEARCH_FILE_BYTES = 16_384
 GIT_ARGUMENTS: dict[GitOperation, tuple[str, ...]] = {
     "status": ("--short", "--ignore-submodules=all"),
     "diff": ("--no-ext-diff", "--no-textconv", "--ignore-submodules=all", "--"),
@@ -109,11 +112,12 @@ class WorkspaceExecutionBackend(ExecutionBackend):
                 )
         return Observation(success=True, stdout=output.decode("utf-8"))
 
-    def _read(self, path: Path) -> tuple[str, bool, str | None]:
+    def _read(self, path: Path, limit: int | None = None) -> tuple[str, bool, str | None]:
+        limit = self.output_limit if limit is None else min(limit, self.output_limit)
         with path.open("rb") as stream:
-            data = stream.read(self.output_limit + 1)
-        content = data[: self.output_limit].decode("utf-8", errors="replace")
-        truncated = len(data) > self.output_limit
+            data = stream.read(limit + 1)
+        content = data[:limit].decode("utf-8", errors="replace")
+        truncated = len(data) > limit
         digest = (
             hashlib.sha256(data).hexdigest() if not truncated and content.encode() == data else None
         )
@@ -137,6 +141,14 @@ class WorkspaceExecutionBackend(ExecutionBackend):
         )
 
     async def write_file(self, path: str, text: str) -> Observation:
+        return self._write_file(path, text)
+
+    async def write_observed_file(self, source: ObservedSource, text: str) -> Observation:
+        return self._write_file(source.path, text, expected_sha256=source.sha256)
+
+    def _write_file(
+        self, path: str, text: str, *, expected_sha256: str | None = None
+    ) -> Observation:
         started = monotonic()
         target = self._path(path, write=True)
         data = text.encode("utf-8")
@@ -147,6 +159,11 @@ class WorkspaceExecutionBackend(ExecutionBackend):
                 stream.close()
                 if self.context.policy.isolated and os.name == "posix":
                     pending.chmod(target.stat().st_mode & 0o777 if target.exists() else 0o644)
+                if expected_sha256 is not None and (
+                    self._path(path, write=True) != target
+                    or self._read(target)[2] != expected_sha256
+                ):
+                    raise ExecutionError("Patch source changed. Read the current file and retry.")
                 pending.replace(target)
             finally:
                 pending.unlink(missing_ok=True)
@@ -167,7 +184,7 @@ class WorkspaceExecutionBackend(ExecutionBackend):
     def matches_observed_source(self, source: ObservedSource) -> bool:
         try:
             _, _, digest = self._read(self._path(source.path))
-        except OSError:
+        except (ExecutionError, OSError):
             return False
         return digest == source.sha256
 
@@ -189,16 +206,69 @@ class WorkspaceExecutionBackend(ExecutionBackend):
     async def search_text(self, path: str, query: str) -> Observation:
         started = monotonic()
         target = self._path(path)
-        content, truncated, _ = self._read(target)
+        matches = (
+            self._search_directory(target, query)
+            if target.is_dir()
+            else self._search_file(target, query)
+        )
+        return self.context.observe(self._output(matches), "controller", started, ".")
 
-        def matches() -> Iterable[str]:
-            for index, line in enumerate(content.splitlines(), start=1):
-                if query in line:
-                    yield f"{target.relative_to(self.root).as_posix()}:{index}: {line}\n"
-            if truncated:
-                yield "[search limited to the first bytes of the file]\n"
+    def _search_file(
+        self, target: Path, query: str, *, directory_search: bool = False
+    ) -> Iterable[str]:
+        content, truncated, _ = self._read(target, SEARCH_FILE_BYTES if directory_search else None)
+        if directory_search and "\0" in content:
+            return
+        name = target.relative_to(self.root).as_posix()
+        lines = content.splitlines()
+        if directory_search and truncated and lines and not content.endswith(("\n", "\r")):
+            lines.pop()
+        for index, line in enumerate(lines, start=1):
+            if query in line:
+                yield f"{name}:{index}: {line}\n"
+        if truncated:
+            yield (
+                f"[search limited to the first bytes of {name}]\n"
+                if directory_search
+                else "[search limited to the first bytes of the file]\n"
+            )
 
-        return self.context.observe(self._output(matches()), "controller", started, ".")
+    def _search_directory(self, target: Path, query: str) -> Iterable[str]:
+        pending = [target.relative_to(self.root).as_posix()]
+        remaining = SEARCH_ENTRY_LIMIT
+        capped = False
+        skipped = False
+        while pending and remaining:
+            directory = pending.pop()
+            try:
+                with os.scandir(self._path(directory)) as listing:
+                    names = sorted(entry.name for entry in islice(listing, remaining + 1))
+            except (ExecutionError, OSError):
+                if directory == target.relative_to(self.root).as_posix():
+                    raise
+                skipped = True
+                continue
+            capped |= len(names) > remaining
+            names = names[:remaining]
+            remaining -= len(names)
+            children = []
+            for name in names:
+                if name.startswith(".") or name in {"__pycache__", "node_modules"}:
+                    continue
+                relative = (PurePosixPath(directory) / name).as_posix()
+                try:
+                    child = self._path(relative)
+                    if child.is_dir():
+                        children.append(relative)
+                    else:
+                        yield from self._search_file(child, query, directory_search=True)
+                except (ExecutionError, OSError):
+                    skipped = True
+            pending.extend(reversed(children))
+        if capped or pending:
+            yield "[search stopped at the directory entry limit]\n"
+        if skipped:
+            yield "[search skipped inaccessible or out-of-scope entries]\n"
 
     def _require_process(self) -> None:
         if not self.process_tools_enabled:

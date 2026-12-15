@@ -23,7 +23,7 @@ def model_provenance(config: ModelConfig) -> ModelProvenance:
         return attest_llama(config)
     if config.provider == "qwen":
         return attest_model(config)
-    raise ModelError("Select an installed abliterated checkpoint to verify.")
+    raise ModelError("Select an installed registered checkpoint to verify.")
 
 
 def build_agent(
@@ -38,7 +38,7 @@ def build_agent(
         backend = DockerExecutionBackend(config.execution)
     else:
         backend = LocalExecutionBackend(config.execution)
-    registry = tools or ToolRegistry()
+    registry = tools or ToolRegistry(batch_source_reads=config.agent.reasoning.batch_source_reads)
     if not backend.process_tools_enabled:
         raise ValueError("Local execution needs --trust-workspace or scope.trusted_processes.")
     if not registry.available(backend):

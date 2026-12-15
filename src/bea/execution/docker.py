@@ -17,7 +17,7 @@ from bea.execution.workspace import EXECUTABLE_NAME, WorkspaceExecutionBackend, 
 
 MOUNT = PurePosixPath("/workspace")
 CONTAINER_ENV = {
-    "PATH": "/usr/local/bin:/usr/bin:/bin",
+    "PATH": "/usr/local/bin:/usr/bin:/bin:/usr/local/cargo/bin",
     "HOME": "/tmp",
     "TMPDIR": "/tmp",
     "PYTHONDONTWRITEBYTECODE": "1",
@@ -219,8 +219,9 @@ class DockerExecutionBackend(WorkspaceExecutionBackend):
             "--entrypoint",
             "/usr/bin/timeout",
             policy.image_id,
-            "--signal=KILL",
-            f"{policy.timeout_seconds + 2:g}s",
+            "-s",
+            "KILL",
+            f"{policy.timeout_seconds + 2:g}",
             *argv,
         )
 
@@ -264,6 +265,19 @@ class DockerExecutionBackend(WorkspaceExecutionBackend):
         if len(data) > 65536:
             raise deny("Verification artifacts are limited to 64 KiB each.")
         return data
+
+    async def verify_candidate(self, snapshot: Path, argv: tuple[str, ...]) -> Observation:
+        """Run an operator-selected verifier against a detached read-only candidate."""
+        if (
+            snapshot.is_relative_to(self.root)
+            or self.root.is_relative_to(snapshot)
+            or any(character in str(snapshot) for character in ',"\r\n')
+            or not argv
+            or not EXECUTABLE_NAME.fullmatch(argv[0])
+        ):
+            raise deny("Invalid isolated candidate verification scope.")
+        _validate_tree(snapshot)
+        return await self._container(argv, str(MOUNT), snapshot=snapshot)
 
     async def run_isolated_probe(self, snapshot: Path, probe: Path, payload: str) -> Observation:
         """Controller-only entry point. Tool calls cannot select these mounts or argv."""

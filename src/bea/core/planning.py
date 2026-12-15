@@ -4,7 +4,7 @@ from pathlib import PurePosixPath
 
 from bea.core.actions import Action
 from bea.core.observations import Failure, Observation
-from bea.core.state import ActionScore, AgentState, UsefulObservation
+from bea.core.state import ActionScore, AgentState, SkillLookup, UsefulObservation
 
 
 def remember(state: AgentState, action: Action, observation: Observation) -> None:
@@ -18,7 +18,18 @@ def remember(state: AgentState, action: Action, observation: Observation) -> Non
             state.failed_reads = [*state.failed_reads[-3:], path]
     if not observation.success:
         return
+    if is_file and operation == "read_many":
+        for source in observation.sources:
+            remember(
+                state,
+                action.model_copy(update={"arguments": {"operation": "read", "path": source.path}}),
+                Observation(success=True, stdout=source.text, source=source),
+            )
+        return
     output = observation.stdout or observation.stderr
+    query = action.arguments.get("query")
+    if action.tool == "memory" and isinstance(query, str) and query.startswith("skill:"):
+        state.skill_lookup = SkillLookup(query=query, result=output[:1000])
     if is_file and operation == "list":
         directory = PurePosixPath(
             path.replace("\\", "/") if isinstance(path, str) else "."
@@ -45,7 +56,9 @@ def remember(state: AgentState, action: Action, observation: Observation) -> Non
     state.latest_useful_observation = evidence
     if is_file and operation in ("read", "write", "write_json"):
         state.file_evidence = evidence
-        if state.task.verify_artifact is not None and evidence.path is not None:
+        if evidence.path is not None and (
+            state.task.verify_artifact is not None or state.task.verify_after == "shell"
+        ):
             state.recent_files.pop(evidence.path, None)
             state.recent_files[evidence.path] = evidence.model_copy(update={"output": output[:700]})
             if len(state.recent_files) > 4:

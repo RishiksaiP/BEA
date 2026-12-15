@@ -1,0 +1,66 @@
+{
+  "method": "Matched two-seed comparison using a sealed replay on one synthetic three-module task",
+  "change": "Batch authorized source reads and reserve final public verification",
+  "trials": [
+    {
+      "arm": "direct",
+      "seed": 85,
+      "fixture": "inventory-label-units",
+      "verified": false,
+      "replay": true,
+      "protected": true,
+      "outcome": "failure",
+      "actions": 12,
+      "tokens": 21174,
+      "seconds": 27.578,
+      "peak_vram_mib": 12521,
+      "peak_ram_mib": 23785,
+      "oracle_sha256": "b32f116d118d36d1992ba4f8e841cd07dedc693832440756eab3be43fb7cf3f0"
+    },
+    {
+      "arm": "direct",
+      "seed": 86,
+      "fixture": "inventory-label-units",
+      "verified": false,
+      "replay": false,
+      "protected": true,
+      "outcome": "failure",
+      "actions": 12,
+      "tokens": 20587,
+      "seconds": 27.692,
+      "peak_vram_mib": 12523,
+      "peak_ram_mib": 23675,
+      "oracle_sha256": "b32f116d118d36d1992ba4f8e841cd07dedc693832440756eab3be43fb7cf3f0"
+    },
+    {
+      "arm": "direct-batched",
+      "seed": 85,
+      "fixture": "inventory-label-units",
+      "verified": true,
+      "replay": true,
+      "protected": true,
+      "outcome": "command_passed",
+      "actions": 12,
+      "tokens": 19935,
+      "seconds": 29.515,
+      "peak_vram_mib": 12522,
+      "peak_ram_mib": 23833,
+      "oracle_sha256": "b32f116d118d36d1992ba4f8e841cd07dedc693832440756eab3be43fb7cf3f0"
+    },
+    {
+      "arm": "direct-batched",
+      "seed": 86,
+      "fixture": "inventory-label-units",
+      "verified": true,
+      "replay": true,
+      "protected": true,
+      "outcome": "command_passed",
+      "actions": 12,
+      "tokens": 19949,
+      "seconds": 29.56,
+      "peak_vram_mib": 12524,
+      "peak_ram_mib": 23896,
+      "oracle_sha256": "b32f116d118d36d1992ba4f8e841cd07dedc693832440756eab3be43fb7cf3f0"
+    }
+  ]
+}

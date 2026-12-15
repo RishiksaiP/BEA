@@ -8,12 +8,17 @@ license = "MIT"
 dependencies = [
     "httpx>=0.28,<0.29",
     "pydantic>=2.10,<3",
+    "pypdf>=7.1.1,<8",
     "pyyaml>=6.0,<7",
     "typer>=0.16,<1",
+    "tzdata>=2025.2 ; sys_platform == 'win32'",
 ]
 
 [project.scripts]
 bea = "bea.cli:app"
+
+[project.optional-dependencies]
+browser = ["playwright>=1.59,<2"]
 
 [build-system]
 requires = ["uv_build>=0.11,<0.12"]

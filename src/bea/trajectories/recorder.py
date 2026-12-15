@@ -10,7 +10,13 @@ from bea.core.config import Config
 from bea.core.state import AgentState
 from bea.execution.base import ExecutionContext
 from bea.models.base import ModelBackend
-from bea.trajectories.models import RunEnvironment, Trajectory, TrajectoryStep
+from bea.trajectories.models import (
+    PhaseEvent,
+    RunEnvironment,
+    TaskPhase,
+    Trajectory,
+    TrajectoryStep,
+)
 from bea.trajectories.storage import TrajectoryStorage
 
 
@@ -40,6 +46,7 @@ class Recorder:
             self.trajectory = resume.model_copy(deep=True)
             self.trajectory.termination_reason = None
             self.path: Path | None = None
+            self.phase(TaskPhase.RUNNING, state.step_number)
             self._checkpoint(state)
             return
         self.trajectory = Trajectory(
@@ -63,7 +70,12 @@ class Recorder:
         )
         self.trajectory.configuration.execution.backend = context.policy.backend
         self.trajectory.configuration.execution.scope = context.scope
+        self.phase(TaskPhase.PENDING, 0)
         self.path = storage.save(self.trajectory) if storage is not None else None
+
+    def phase(self, phase: TaskPhase, step: int) -> None:
+        if not self.trajectory.phases or self.trajectory.phases[-1].phase != phase:
+            self.trajectory.phases.append(PhaseEvent(phase=phase, step=step))
 
     def _checkpoint(self, state: AgentState) -> None:
         self.trajectory.final_state = state.model_copy(deep=True)
@@ -78,5 +90,30 @@ class Recorder:
         self._checkpoint(state)
 
     def finish(self, state: AgentState, reason: str) -> None:
+        match state.status:
+            case "success":
+                phase = TaskPhase.COMPLETED
+            case "command_passed":
+                phase = TaskPhase.PARTIAL_SUCCESS
+            case "blocked":
+                phase = TaskPhase.BLOCKED
+            case "interrupted":
+                phase = TaskPhase.INTERRUPTED
+            case "cancelled":
+                phase = TaskPhase.CANCELLED
+            case "timed_out":
+                phase = TaskPhase.BUDGET_EXHAUSTED
+            case _:
+                if reason == "sandbox cleanup failed":
+                    phase = TaskPhase.BLOCKED
+                elif reason.startswith("progress window") or "unproductive" in reason:
+                    phase = TaskPhase.STALLED
+                elif "limit" in reason or "budget" in reason.lower():
+                    phase = TaskPhase.BUDGET_EXHAUSTED
+                elif state.verification and not state.verification.passed:
+                    phase = TaskPhase.FAILED_VERIFICATION
+                else:
+                    phase = TaskPhase.STALLED
+        self.phase(phase, state.step_number)
         self.trajectory.termination_reason = reason
         self._checkpoint(state)

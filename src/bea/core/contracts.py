@@ -5,10 +5,11 @@ import hashlib
 import json
 import re
 import warnings
-from typing import Literal
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, JsonValue, model_validator
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
+from bea.core.public_configuration import RequirementCheck, json_object, unique_fields
 from bea.core.test_quality import PublicTestResult, TestQuality, analyze_test
 from bea.core.testgen import syntax_feedback
 
@@ -28,6 +29,61 @@ class PythonTestInterface(BaseModel, frozen=True):
     parameter: str = "implementation"
     forbidden_names: tuple[str, ...] = ()
     assertion_based: bool = False
+
+
+class PublicExample(BaseModel, frozen=True):
+    model_config = ConfigDict(extra="forbid")
+
+    args: tuple[JsonValue, ...] = ()
+    kwargs: dict[str, JsonValue] = Field(default_factory=dict)
+    expected: JsonValue
+
+
+class PublicPythonExamples(BaseModel, frozen=True):
+    """Operator-declared examples for a standalone Python file."""
+
+    model_config = ConfigDict(extra="forbid")
+
+    path: Annotated[str, Field(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_.-]*\.py$", max_length=128)]
+    function: Annotated[str, Field(pattern=r"^[a-zA-Z_][a-zA-Z0-9_]*$", max_length=128)]
+    examples: Annotated[tuple[PublicExample, ...], Field(min_length=1, max_length=8)]
+
+    @model_validator(mode="after")
+    def bound_payload(self) -> "PublicPythonExamples":
+        if len(json.dumps(self.model_dump(mode="json"), allow_nan=False)) > 4096:
+            raise ValueError("Public examples are limited to 4096 encoded characters.")
+        return self
+
+
+ProjectPythonPath = Annotated[
+    str,
+    Field(
+        pattern=r"^([a-zA-Z0-9_][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_][a-zA-Z0-9_.-]*\.py$", max_length=180
+    ),
+]
+
+
+class PythonExportCheck(BaseModel, frozen=True):
+    """An operator-declared public contract for one existing Python export."""
+
+    model_config = ConfigDict(extra="forbid")
+    path: ProjectPythonPath
+    function: Annotated[str, Field(pattern=r"^[a-zA-Z_][a-zA-Z0-9_]*$", max_length=128)]
+    examples: Annotated[tuple[PublicExample, ...], Field(max_length=6)] = ()
+
+
+class ProjectPythonChecks(BaseModel, frozen=True):
+    model_config = ConfigDict(extra="forbid")
+    exports: Annotated[tuple[PythonExportCheck, ...], Field(min_length=1, max_length=6)]
+
+    @model_validator(mode="after")
+    def check_exports(self) -> "ProjectPythonChecks":
+        keys = {(item.path.casefold(), item.function) for item in self.exports}
+        if len(keys) != len(self.exports):
+            raise ValueError("Public project exports must be unique.")
+        if len(json.dumps(self.model_dump(mode="json"), allow_nan=False)) > 6144:
+            raise ValueError("Public project checks are limited to 6144 encoded characters.")
+        return self
 
 
 class PublicContract(BaseModel, frozen=True):
@@ -95,12 +151,16 @@ class SourceSpan(BaseModel, frozen=True):
 
 class ArtifactStatus(BaseModel, frozen=True):
     path: str
-    stage: Literal["pending", "contract_error", "ready", "rejected", "verified"] = "pending"
+    stage: Literal["pending", "partial", "contract_error", "ready", "rejected", "verified"] = (
+        "pending"
+    )
     errors: tuple[str, ...] = ()
     evidence: tuple[SourceSpan, ...] = ()
     artifact_sha256: str | None = None
     test_quality: TestQuality | None = None
     public_check: PublicTestResult | None = None
+    requirement_checks: tuple[RequirementCheck, ...] = ()
+    configuration_schema_sha256: str | None = None
 
 
 class RetryLimit(BaseModel, frozen=True):
@@ -127,13 +187,6 @@ class RetryLimit(BaseModel, frozen=True):
         return cls(total_attempts_allowed=total, retries_allowed=total - 1)
 
 
-def _unique_fields(items: list[tuple[str, JsonValue]]) -> dict[str, JsonValue]:
-    result = dict(items)
-    if len(result) != len(items):
-        raise ValueError("JSON keys must be unique.")
-    return result
-
-
 def preserved_json_keys(request: str, text: str) -> tuple[str, ...] | None:
     """Capture the original key set for an explicit, affirmative preservation request."""
     if (
@@ -145,11 +198,8 @@ def preserved_json_keys(request: str, text: str) -> tuple[str, ...] | None:
         is None
     ):
         return None
-    try:
-        value = json.loads(text, object_pairs_hook=_unique_fields)
-    except (ValueError, RecursionError):
-        return None
-    if not isinstance(value, dict) or len(value) > 64:
+    value = json_object(text)
+    if value is None or len(value) > 64:
         return None
     return tuple(sorted(value))
 
@@ -158,11 +208,8 @@ def configuration_preflight(
     path: str, text: str, original_keys: tuple[str, ...], limit: RetryLimit | None
 ) -> ArtifactStatus:
     errors: list[str] = []
-    try:
-        value = json.loads(text, object_pairs_hook=_unique_fields)
-    except (ValueError, RecursionError):
-        value = None
-    if not isinstance(value, dict):
+    value = json_object(text)
+    if value is None:
         errors.append("Write one valid JSON object with unique keys.")
     else:
         missing = sorted(set(original_keys) - value.keys())
@@ -272,7 +319,7 @@ def _report(
     reporting_feedback: bool,
 ) -> tuple[tuple[str, ...], tuple[SourceSpan, ...]]:
     try:
-        value = json.loads(text, object_pairs_hook=_unique_fields)
+        value = json.loads(text, object_pairs_hook=unique_fields)
     except (ValueError, RecursionError):
         if reporting_feedback and r"\"" in text:
             return ("Use typed JSON report fields. The file contains literal escapes.",), ()

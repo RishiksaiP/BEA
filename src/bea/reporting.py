@@ -2,11 +2,13 @@
 
 import json
 import logging
+from typing import get_args
 
 import typer
 
 from bea.core.agent import RunResult
 from bea.core.observations import Failure
+from bea.core.state import ToolName
 from bea.execution.policy import ExecutionMetadata
 
 
@@ -20,7 +22,7 @@ class ConsoleFormatter(logging.Formatter):
         exit_code = event["exit_code"]
         exit_summary = f" · exit {exit_code}" if exit_code is not None else ""
         tool = event["tool"]
-        label = tool if tool in ("files", "shell", "python", "git", "memory") else "model/action"
+        label = tool if tool in get_args(ToolName) else "model/action"
         metadata = event["execution"]
         assert isinstance(metadata, ExecutionMetadata)
         execution = f"{metadata.backend}/{metadata.executor}"

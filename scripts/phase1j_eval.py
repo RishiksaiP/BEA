@@ -32,7 +32,7 @@ from bea.evaluation.phase1j_cases import (
     SUITE_VERSION,
     partition_digest,
 )
-from bea.evaluation.recovery import Report, Trial, execute_trial, result_table, summarize
+from bea.evaluation.recovery import Arm, Report, Trial, execute_trial, result_table, summarize
 from bea.models.llama import attest_llama
 from bea.models.registry import ModelProvenance
 from bea.trajectories.models import Trajectory
@@ -146,6 +146,7 @@ async def run_cases(
     cases: tuple[Case, ...],
     *,
     baseline: bool,
+    strategy: Arm = "structured-v2",
 ) -> None:
     started = datetime.now(UTC)
     output.mkdir()
@@ -159,7 +160,7 @@ async def run_cases(
         for seed in seeds:
             for case in cases:
                 trial, trace = await execute_trial(
-                    config, case, "structured-v2", seed, workspace, strict_scope=not baseline
+                    config, case, strategy, seed, workspace, strict_scope=not baseline
                 )
                 item = assess_trial(case, trial, trace) if isinstance(case, ExpandedCase) else None
                 stream.write((item or trial).model_dump_json() + "\n")
@@ -195,7 +196,7 @@ async def run_cases(
             seeds=seeds,
             jobs=1,
             trials=trials,
-            overall=[summarize(trials, "structured-v2")],
+            overall=[summarize(trials, strategy)],
         )
         table = result_table(original_report)
         report: Report | ExpandedReport = original_report

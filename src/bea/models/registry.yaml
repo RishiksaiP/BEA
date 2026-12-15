@@ -49,3 +49,69 @@ models:
       quantization: Q4_K_M
       sha256: d98cdcbd03e17ce47681435b5150e34c1417f50b5c0019dd560e4882c5745785
     training_artifact: null
+  - model_id: mimo-v2.6-distill-qwen-9b
+    alias: mimo-9b
+    role: inference_candidate
+    abliterated: false
+    author: XiaomiMiMo
+    source_repo: XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B
+    revision: 1f09ddcc1a0ea45751ae0dfe2af20d533168c46f
+    base_model: Qwen/Qwen3.5-9B
+    license: MIT
+    license_url: https://huggingface.co/XiaomiMiMo/MiMo-V2.6-Distill-Qwen-9B/blob/1f09ddcc1a0ea45751ae0dfe2af20d533168c46f/README.md
+    architecture: qwen35
+    parameter_count: 8953803264
+    inference_artifact:
+      source_repo: bartowski/MiMo-V2.6-Distill-Qwen-9B-GGUF
+      revision: 4371da10c84fb26da3592d4cf312d24aa82b7b65
+      filename: MiMo-V2.6-Distill-Qwen-9B-Q4_K_M.gguf
+      ollama_tag: mimo-v2.6-distill-qwen-9b:q4_k_m
+      quantization: Q4_K_M
+      sha256: 4bca6f18c73f72270c7a20c2ea2bea581de8246e318714277120369d34048c81
+      native_template_sha256: 59a64ebb4df6d1489d09a91267cf3ceb106162d4a893c4f84833cfb8c897ff63
+    training_artifact: null
+  - model_id: gemma-4-12b-unified
+    alias: gemma4-12b
+    role: inference_candidate
+    abliterated: false
+    author: Google DeepMind
+    source_repo: google/gemma-4-12B-it
+    revision: 43c9d014b231474fa7212dbb48a762566c2b255d
+    base_model: google/gemma-4-12B
+    license: Apache-2.0
+    license_url: https://huggingface.co/google/gemma-4-12B-it/blob/43c9d014b231474fa7212dbb48a762566c2b255d/README.md
+    architecture: gemma4
+    parameter_count: 11907350576
+    inference_artifact:
+      source_repo: moonbox-dev/gemma-4-12b-it-GGUF
+      revision: 62b32f27d8c96321c0e8e8e213b7e31ea62eaf09
+      filename: gemma-4-12b-Q4_K_M.gguf
+      ollama_tag: gemma-4-12b-unified:q4_k_m
+      quantization: Q4_K_M
+      sha256: f002a419d627c45b726218c6a961add84676139b7aa0604a5830d0e53b09ed69
+      native_template_sha256: ae53464bf3be25802b3a5b37def7fd89667067d7577049b3b2d74c4d8de4c6d4
+      template_family: gemma4
+    training_artifact: null
+  - model_id: gpt-oss-20b
+    alias: gpt-oss
+    role: inference_candidate
+    abliterated: false
+    author: OpenAI
+    source_repo: openai/gpt-oss-20b
+    revision: 6cee5e81ee83917806bbde320786a8fb61efebee
+    base_model: openai/gpt-oss-20b
+    license: Apache-2.0
+    license_url: https://huggingface.co/openai/gpt-oss-20b/blob/6cee5e81ee83917806bbde320786a8fb61efebee/LICENSE
+    architecture: gpt-oss
+    parameter_count: 20914757184
+    inference_artifact:
+      source_repo: ggml-org/gpt-oss-20b-GGUF
+      revision: b97cbb20d1995efd41dce8c4dd1ddf86e8db375b
+      filename: gpt-oss-20b-MXFP4.gguf
+      ollama_tag: gpt-oss-20b:mxfp4
+      quantization: MXFP4
+      sha256: 27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901
+      native_template_sha256: a4c9919cbbd4acdd51ccffe22da049264b1b73e59055fa58811a99efbd7c8146
+      runtime_template_sha256: b2215de6da8ba369957eece8c5aa18f4af94f6c4d311d85e691373a421d80e89
+      template_family: harmony
+    training_artifact: null
