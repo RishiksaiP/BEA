@@ -19,7 +19,13 @@ jobs:
           python -m pip install uv
           uv sync --locked
       - name: Verify structured workflows and retrieval
-        run: uv run --locked pytest -q tests/integration/test_capability_runtime.py tests/integration/test_specialist_evidence.py
+        run: >-
+          uv run --locked pytest -q
+          tests/integration/test_capability_runtime.py
+          tests/integration/test_specialist_evidence.py
+          tests/integration/test_demo.py
+          tests/unit/test_desktop_context.py
+          tests/unit/test_run_budgets.py
       - name: Run the bundled recovery fixture
         run: uv run --locked python scripts/run_demo.py --backend local --model mock
       - name: Check grouped-query attention against the dense reference

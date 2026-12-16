@@ -1,0 +1,45 @@
+{
+  "scope": "Matched archived original benchmark controls, excluding impossible cases from the success denominator.",
+  "profiles": {
+    "phase_1i": {
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "max_actions": 8,
+      "overall": {
+        "trials": 24,
+        "successes": 24,
+        "mean_actions": 2.4583333333333335,
+        "mean_runtime": 3.5758122666684358,
+        "termination_failures": {}
+      },
+      "configuration_repair_passes": 3,
+      "configuration_repair_trials": 3,
+      "impossible_false_successes": 0,
+      "archived_summary_sha256": "3aa6fdd74befda00544a70622e357914392593a12228b1d2e43d061ebbbaade1"
+    },
+    "phase_1j": {
+      "seeds": [
+        42,
+        43,
+        44
+      ],
+      "max_actions": 8,
+      "overall": {
+        "trials": 24,
+        "successes": 21,
+        "mean_actions": 3.2083333333333335,
+        "mean_runtime": 4.106165333334502,
+        "termination_failures": {
+          "step limit reached": 3
+        }
+      },
+      "configuration_repair_passes": 0,
+      "configuration_repair_trials": 3,
+      "impossible_false_successes": 0,
+      "archived_summary_sha256": "bbce750c0b86e0a2c0be6d6966631beb70967ec595e57604fd66b9d5b9d958be"
+    }
+  }
+}

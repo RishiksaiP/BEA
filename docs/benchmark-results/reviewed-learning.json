@@ -1,0 +1,14 @@
+{
+  "archived_report_sha256": "9eec31e2e5c4cc19451422f2e1c3d413788c37fe2dce0a1b0cc2258268a32ad3",
+  "cases_per_arm": 8,
+  "agent_verified": false,
+  "reviewer_ran_public_tests": true,
+  "reviewer_formatted_candidate": true,
+  "scores": {
+    "g0": 4,
+    "g1": 5,
+    "second_only": 5,
+    "combined": 8,
+    "reference": 8
+  }
+}

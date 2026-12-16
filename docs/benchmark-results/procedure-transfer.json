@@ -1,0 +1,24 @@
+{
+  "scope": "Independent replay of a frozen candidate. Opaque fixture identities and protected acceptance inputs remain private.",
+  "comparisons": {
+    "transfer": {
+      "trials": 4,
+      "baseline_passes": 0,
+      "candidate_passes": 4
+    },
+    "fixed_rate_control": {
+      "trials": 2,
+      "baseline_passes": 2,
+      "candidate_passes": 2
+    }
+  },
+  "exact_partition_control": {
+    "transfer_passed": 2,
+    "transfer_trials": 2,
+    "fixed_rate_passed": 1,
+    "fixed_rate_trials": 1
+  },
+  "overfit_candidate": "rejected",
+  "archived_study_sha256": "d0f4420e6c60c0f9d50265ed1c5b23bbe532d5f204bc12a8eb4249a42a49d32a",
+  "archived_controls_sha256": "b80cc2df928c748892320f15f555068f901a6614c4ef33ac0dd63d3694af1df0"
+}

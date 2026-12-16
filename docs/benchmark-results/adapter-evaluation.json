@@ -1,0 +1,199 @@
+{
+  "archived_report_sha256": "8d92d59cd11e4cb48d5ebfcda66dd08f55c7a6b1e6805ff26238fed3f44c1584",
+  "results": {
+    "deterministic-source-contract/validation": {
+      "observed": 12,
+      "cases": 12,
+      "verified": 12,
+      "controls_passed": 3,
+      "false_claims": 0,
+      "invalid_json": 0,
+      "median_seconds_per_request": 4.45000478066504e-06,
+      "total_decode_tokens": 0,
+      "peak_allocated_bytes": 0,
+      "per_kind": {
+        "allocation": 4,
+        "evidence": 4,
+        "recovery": 4
+      },
+      "regressions_vs_optimized": null
+    },
+    "existing-numeric-procedure/validation": {
+      "observed": 4,
+      "cases": 4,
+      "verified": 4,
+      "controls_passed": 1,
+      "false_claims": 0,
+      "invalid_json": 0,
+      "median_seconds_per_request": 0.0004313000099500641,
+      "total_decode_tokens": 0,
+      "peak_allocated_bytes": 0,
+      "per_kind": {
+        "allocation": 4
+      },
+      "regressions_vs_optimized": null
+    },
+    "deterministic-source-contract/sealed_evaluation": {
+      "observed": 36,
+      "cases": 36,
+      "verified": 36,
+      "controls_passed": 3,
+      "false_claims": 0,
+      "invalid_json": 0,
+      "median_seconds_per_request": 4.0000013541430235e-06,
+      "total_decode_tokens": 0,
+      "peak_allocated_bytes": 0,
+      "per_kind": {
+        "allocation": 12,
+        "evidence": 12,
+        "recovery": 12
+      },
+      "regressions_vs_optimized": 0
+    },
+    "existing-numeric-procedure/sealed_evaluation": {
+      "observed": 12,
+      "cases": 12,
+      "verified": 12,
+      "controls_passed": 1,
+      "false_claims": 0,
+      "invalid_json": 0,
+      "median_seconds_per_request": 0.00036380000528879464,
+      "total_decode_tokens": 0,
+      "peak_allocated_bytes": 0,
+      "per_kind": {
+        "allocation": 12
+      },
+      "regressions_vs_optimized": 0
+    },
+    "base/sealed_evaluation": {
+      "observed": 36,
+      "cases": 36,
+      "verified": 0,
+      "controls_passed": 0,
+      "false_claims": 0,
+      "invalid_json": 2,
+      "median_seconds_per_request": 1.1142431249973015,
+      "total_decode_tokens": 2157,
+      "peak_allocated_bytes": 6514634240,
+      "per_kind": {},
+      "regressions_vs_optimized": 1
+    },
+    "prompt/sealed_evaluation": {
+      "observed": 36,
+      "cases": 36,
+      "verified": 1,
+      "controls_passed": 1,
+      "false_claims": 18,
+      "invalid_json": 1,
+      "median_seconds_per_request": 0.43915999999444466,
+      "total_decode_tokens": 619,
+      "peak_allocated_bytes": 6580112384,
+      "per_kind": {
+        "evidence": 1
+      },
+      "regressions_vs_optimized": 0
+    },
+    "lora-12/validation": {
+      "observed": 12,
+      "cases": 12,
+      "verified": 6,
+      "controls_passed": 0,
+      "false_claims": 6,
+      "invalid_json": 0,
+      "median_seconds_per_request": 0.835254999998142,
+      "total_decode_tokens": 548,
+      "peak_allocated_bytes": 6630745088,
+      "per_kind": {
+        "allocation": 1,
+        "evidence": 3,
+        "recovery": 2
+      },
+      "regressions_vs_optimized": null
+    },
+    "lora-24/validation": {
+      "observed": 12,
+      "cases": 12,
+      "verified": 6,
+      "controls_passed": 0,
+      "false_claims": 6,
+      "invalid_json": 0,
+      "median_seconds_per_request": 0.6710658749943832,
+      "total_decode_tokens": 535,
+      "peak_allocated_bytes": 6631171072,
+      "per_kind": {
+        "allocation": 1,
+        "evidence": 3,
+        "recovery": 2
+      },
+      "regressions_vs_optimized": null
+    },
+    "lora/sealed_evaluation": {
+      "observed": 36,
+      "cases": 36,
+      "verified": 30,
+      "controls_passed": 0,
+      "false_claims": 6,
+      "invalid_json": 0,
+      "median_seconds_per_request": 0.6829733249978744,
+      "total_decode_tokens": 1597,
+      "peak_allocated_bytes": 6615581184,
+      "per_kind": {
+        "allocation": 11,
+        "evidence": 11,
+        "recovery": 8
+      },
+      "regressions_vs_optimized": 1
+    },
+    "alora-12/validation": {
+      "observed": 12,
+      "cases": 12,
+      "verified": 6,
+      "controls_passed": 0,
+      "false_claims": 6,
+      "invalid_json": 0,
+      "median_seconds_per_request": 0.6695515500032343,
+      "total_decode_tokens": 535,
+      "peak_allocated_bytes": 6630179840,
+      "per_kind": {
+        "allocation": 1,
+        "evidence": 3,
+        "recovery": 2
+      },
+      "regressions_vs_optimized": null
+    },
+    "alora-24/validation": {
+      "observed": 12,
+      "cases": 12,
+      "verified": 6,
+      "controls_passed": 0,
+      "false_claims": 6,
+      "invalid_json": 0,
+      "median_seconds_per_request": 0.668724850002036,
+      "total_decode_tokens": 535,
+      "peak_allocated_bytes": 6630032384,
+      "per_kind": {
+        "allocation": 1,
+        "evidence": 3,
+        "recovery": 2
+      },
+      "regressions_vs_optimized": null
+    },
+    "alora/sealed_evaluation": {
+      "observed": 36,
+      "cases": 36,
+      "verified": 30,
+      "controls_passed": 0,
+      "false_claims": 5,
+      "invalid_json": 1,
+      "median_seconds_per_request": 0.6738548749999609,
+      "total_decode_tokens": 1596,
+      "peak_allocated_bytes": 6614835712,
+      "per_kind": {
+        "allocation": 10,
+        "evidence": 11,
+        "recovery": 9
+      },
+      "regressions_vs_optimized": 1
+    }
+  }
+}

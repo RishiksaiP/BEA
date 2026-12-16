@@ -26,6 +26,30 @@ uv run --locked python scripts/eval_grouped_attention.py --output .bea/attention
 
 Choose a new output path to repeat the demo. Its saved result contains the tested configurations and the source digest. The source implements published methods. [Grouped-query attention](https://aclanthology.org/2023.emnlp-main.298/) · [Online softmax](https://arxiv.org/abs/1805.02867) · [NVIDIA cuBLAS](https://docs.nvidia.com/cuda/cublas/) · [scikit-learn](https://scikit-learn.org/stable/)
 
+![Archived numerical results comparing grouped and expanded attention payloads, and median CUDA kernel times at three sizes](assets/numerical-results.png)
+
+The chart renders the archived JSON only. To regenerate it, run `uv run --locked --with matplotlib==3.10.8 python scripts/plot_benchmarks.py .bea/numerical-results.png`.
+
+### Fit the CPU baselines
+
+The bundled MIT-licensed routing data contain 120 synthetic training examples. The fitter checks their recorded identities and trains both classifiers on 30-, 60-, and 120-example subsets. It writes six model JSON files and a fit summary. The recorded held-out cohorts remain separate from the exported training data.
+
+```sh
+uv run --locked --with scikit-learn==1.8.0 --with psutil==7.2.2 python scripts/p5_fit_router.py experiments/routing/training.json .bea/routing-fit
+```
+
+This command verifies the training path. Historical held-out scores are archived in the [routing results](benchmark-results/routing.json).
+
+### Repeat the GPU kernel control
+
+On Windows with an NVIDIA GPU, use an installed CUDA 13 runtime and cuBLAS DLL directory. The driver JIT-compiles the included PTX. The script checks the result against both CPU and cuBLAS controls at three sizes, then records the seven timing samples for each size. Pass an unused output path.
+
+```powershell
+uv run --locked python scripts/eval_cuda_vector.py --toolkit $cudaDllDirectory --output .bea/cuda-vector.json
+```
+
+The archive reflects one RTX 5070 Ti. Exact timings depend on the driver, device, and concurrent workload. The [P5 adapter loop](../scripts/p5_grounded_fit.py) and [inference benchmark driver](../scripts/profile_local_gpu.py) are supplied for inspection and require provisioned local model artifacts and their compatible runtimes. The [research report](research-report.md) describes which reported runs require protected evaluator inputs.
+
 ## Retrieval and SQLite
 
 The in-memory FTS5 example indexes synthetic document lines, uses SQL parameters for search, and retains each line’s source identity and character offset. The verifier compares the returned text and offsets back to the saved source. This is lexical retrieval with exact provenance. The regression tests cover permission denial, altered offsets, document revisions, and query limits.

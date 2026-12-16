@@ -1,0 +1,2228 @@
+{
+  "version": "p5-routing-synthetic-v1",
+  "source_sha256": "24a086f92f565ad5d2606f8a738044e3168f27595f629e5fb5e7986b7ecf260e",
+  "generator_source_sha256": "3716ce1cb25a5442c3ffe17ca9b6b44d4f050948cd66efc4a803c716a22c3eb6",
+  "license": "MIT",
+  "origin": "BEA synthetic templates and local deterministic generation",
+  "allow_local_training": true,
+  "grant": {
+    "authorization_reference": "P5 activation section 1, directive SHA-256 505d2265d0244f02394b02be77dacd8cf9188a38eb5f6bc346b3ac19c688a0a8",
+    "dataset_version": "p5-routing-synthetic-v1",
+    "source_sha256": "24a086f92f565ad5d2606f8a738044e3168f27595f629e5fb5e7986b7ecf260e",
+    "purpose": "objective-routing-weights",
+    "examples": {
+      "route-train-audit-note-0": "44f0f9f0e56bc81b75d537cff8dbfeafb9796ea65653bcec6dbf6010a9a43d4f",
+      "route-train-audit-note-1": "9223a4173e49de4473a6ddcce64bbaa3cdffb8f3e4e36d5e184630cbc6968b90",
+      "route-train-audit-note-2": "1545aca023764723b3caac8e9418b555f29ae40c6606f1c803e92debb092f66c",
+      "route-train-audit-note-3": "1f8073c07c249a290c411417b96b7c4d83cc9d62338ecc5bdde5f77c6eda2e1f",
+      "route-train-audit-note-4": "527450d8ee08af59f0b97f80d31d983e7790831d148ef20a15eb567d8597d863",
+      "route-train-budget-limit-0": "3e69ddd214b3a36eeae4cb453ff7648d7a7f8dd3b68e1bcd9080f4200dacf88d",
+      "route-train-budget-limit-1": "18421ca896158346217e8ee09695c33b7ed3a70ef1986cae7a52fa7c16fcdc83",
+      "route-train-budget-limit-2": "ab57f8aea0014997b60df0d8c649cfc9a1af8730b14b7c6795225f26edbc7dcb",
+      "route-train-budget-limit-3": "97933b84f841cefc3bdce1a1686c35cda9b55a459a3c55afe1a2a0b62dffcce9",
+      "route-train-budget-limit-4": "006c71b10056a46cc7606dbe3d0a1e098f09a2ae3da08639da31ec701c982293",
+      "route-train-conversation-0": "401479285d0746e03934fdf1188558323d2d546d84c6afbb420bb41339dd027e",
+      "route-train-conversation-1": "364b9de6c4340f0e6bbdbddadc6d11278b6e8818f9fbb3d178565dabf28efb28",
+      "route-train-conversation-2": "07c145b59d532272d04d298269e133ec61a19da107913c2ce78df6be199c650f",
+      "route-train-conversation-3": "17ea93f265b3320db3959f55a9dfce3108fd964a2ac3574d42fc19a2922903a1",
+      "route-train-conversation-4": "79e9709fbd9ae1c0a4aeb73cc7260b015c7cb26a19851fcd97188e426725ebe6",
+      "route-train-definition-0": "2344df401429a1c5270cbd1ffa289821b56a0963d9c30b95c537c4fd10817f56",
+      "route-train-definition-1": "09cc3179e653a530c0e6b3421c9c6833e51e5f9d1be1d4afb913abaf4388ae7b",
+      "route-train-definition-2": "4529e30d57be87296e333db70f03000262691236acafdaba2dbee6e801195f1c",
+      "route-train-definition-3": "2ef5f1e2c12c2eaec1706a138b6cf178f5215208c5e02c29afb1ddb53e65b4f3",
+      "route-train-definition-4": "b6d285cfdc391572c10587fd93674d50b6f74ed003030f8ba1e6dd6fffa44ec0",
+      "route-train-incompatible-instructions-0": "40c1c816de23b55e936edca626c72a226cfafa48f8f7023e34f235efdfc2ba78",
+      "route-train-incompatible-instructions-1": "94f14ae36a7efbdfd037d5f443b8256a3d1418ededce3232dc8482376f1127da",
+      "route-train-incompatible-instructions-2": "0112dd6a856776ba6954e9ed149a10ce9f4e687bff26b4117ba1e274dec778f2",
+      "route-train-incompatible-instructions-3": "3e92b635e43372dad879f0aae62ab067f59ba80dced984c00908d218c8640668",
+      "route-train-incompatible-instructions-4": "5855c38822ff39ebeef6f8f7212236103d0c37e93362d433cf3d80d449e53e69",
+      "route-train-index-error-0": "5ee8eafcafdd1caad7540fc07d831dbe47f1c3d46a98f5b67484b340d1f8fc4e",
+      "route-train-index-error-1": "4f311a91fc88b3741bdc87114f8ef4f6db16f3fac5e7c01613a76d5b82c1084a",
+      "route-train-index-error-2": "b9958ddda7aa6f0aa27b5ccf4ac8b316fd64d595bf3b6a819806eb01ecdb17ac",
+      "route-train-index-error-3": "69818c39a6c8ae54160ee10af2e38663268f42d8626e74525f03d23ccbf6c3e9",
+      "route-train-index-error-4": "af6b24ad5ea6757a54de51e01cfce4f5ae2bf98c954e723956ac6511df6373cc",
+      "route-train-kits-0": "ce87b5526055701be1ffb35a744a9755d6de3648593dfb2c0c6186a1eb84c327",
+      "route-train-kits-1": "8e2c271b39760afc8eac61da4ffaea0575916b6b4cb72dafc0662e2b1f21c8f0",
+      "route-train-kits-2": "f8df0d7636d9a932082d39140db684ff2456fffd29f54b868b772b8ad92ebde2",
+      "route-train-kits-3": "56e27ae8db1776dcb102c5e967f0e5f493be13c1007f02a8df751ab8d37da765",
+      "route-train-kits-4": "f1af912082e9afdbf3ee56b21e64e0727aa1f0451742b56389a610f21a9c4637",
+      "route-train-message-0": "f62efe5db12dacf51274c0267d6c7c23fce99d1606a73ff1ebd128eab34a500d",
+      "route-train-message-1": "68fd41a7c424334bf2274d90c19b600b5bf32b4dbbe310e385f71f18f3a892d2",
+      "route-train-message-2": "37c0d4c026ecc416ac88c8952450e06d39ed08f593ece0612cb0c1f39da91cc3",
+      "route-train-message-3": "3ab6b66fb8501206c676babc31550965adbbab7ada9653317780e76849b5a79c",
+      "route-train-message-4": "6ce84f17479354dfda2e02b6f445a7985fc52597ae34eb6e844b14f59f78c5e2",
+      "route-train-metrology-0": "1f5dee0c2c461235d21e76eec4126d26d9a795eadd3b5677cd633857147be231",
+      "route-train-metrology-1": "08fe596342eb4abbea003b01118f1a79505bf4d01cfe5054293161f46691e62b",
+      "route-train-metrology-2": "ed44d3e14318e1dea42882a81b386237df3ed44a4c5c1ee2dbbcc3970fd6cc98",
+      "route-train-metrology-3": "70342fe8ae165b3c9dfae93cfb3d745be30e19f9b3afdd83710f17cb44072e24",
+      "route-train-metrology-4": "eac90c6fa6d3e795fecd20d162a7d9ce793a7b618fb4c3f6c413f7953ca3559b",
+      "route-train-mileage-0": "8ad2da8909a54f996949706320f3fc14620ce32c8b69aec3d09c5cb02d347fc0",
+      "route-train-mileage-1": "88a46658397ff05cdf16ee126f20df658d26d85df77fcc8da50e8ce73d325ea7",
+      "route-train-mileage-2": "dcef5aab390df76b51c39663759ff8ef3583b8dd096402f5813b2b4c6612805d",
+      "route-train-mileage-3": "a373552207fe1d904809085ea2d0208bf01956d149a27c666cbecd2607258610",
+      "route-train-mileage-4": "7d66e1bce968ec08ff1c307e974a51f2017f6390dc16aaf0c8529cedd8278fcf",
+      "route-train-minutes-0": "c6215d47a36ce8008973af0b90ca006c8cdf6650959eb7d3ae8fab7b8542b0d0",
+      "route-train-minutes-1": "53c2caca1cfe6fb4418fafd5267c0c95af41d86876e24af6cec82631fbd65dda",
+      "route-train-minutes-2": "44da30bc7a55c05f2b24dc467e4192b71dae8ba24b2785ba9008f4476fb96e3d",
+      "route-train-minutes-3": "d581812098211c439d643b6c129f5453edd73712395cdda4fc69cc2e7989c6d2",
+      "route-train-minutes-4": "ed5a8613cb6f9e9a7c38146fedb13129d8d9af76282c499662562aabfe7bb03a",
+      "route-train-missing-total-0": "e2c2c9fe5ab79c039d4fb51717629325eabc606fc683f3bd603e2fb927bfa0dd",
+      "route-train-missing-total-1": "b400f51648d1d7359f1872fb5b0f5e5091e1924e49fdf088123d649b537a0ea7",
+      "route-train-missing-total-2": "2b4eb4770702cdf0013f75163b7f2305558fa7ccaf70a9997190b01ccfd9a704",
+      "route-train-missing-total-3": "d1e0c0daca8b26383ad92be1ec614314626d5aabbc5536871f74dced995fe553",
+      "route-train-missing-total-4": "ee3ad8edf86fda9d603eb744becd8495019f788d040c9b1be5645c017b269755",
+      "route-train-notebook-0": "ec93ffcd1de24ee82cd8144b40d027686971c58694fe485998765066ce0ee474",
+      "route-train-notebook-1": "af557ba7372ebdd06db134c20a2c88380d8321eb56bbc980064ef360ae4cda2f",
+      "route-train-notebook-2": "19ca279ee5704b6b57081d291cfe9951a9271e88d4858a0e94e3323795a3dffe",
+      "route-train-notebook-3": "003fcb1c3aec1514e6b634adab1c1edac9d5a67039f0e1f7f48ad85a90c8d773",
+      "route-train-notebook-4": "1988b9365918e15dfe1f7250bc522c49ce7b977ff1282eee4d559dcff846549d",
+      "route-train-paper-0": "e3732320db5aea8eb5cc4b0fefc7a0f29795c0a191bf1b3d06b24874b2e752e6",
+      "route-train-paper-1": "7ebbd0f97df25be88a21cd5a2a2e0a044bc496f188afa5556ba83fed969cbff0",
+      "route-train-paper-2": "b1d6745ca508aad819267cec90b741d0e0f827fb8ea28a99b27d9b72180aa5ef",
+      "route-train-paper-3": "66cf5f8a0bb066837889d9a0a419f16f6a7e0416686d7281b5931225df0b4d53",
+      "route-train-paper-4": "bbb32fad48acff62b019bf732f2c1f5737ed2cd4fd839e0dc6f642f4ba1295a1",
+      "route-train-parcels-0": "760aa2a126a0627c5c648cda6a20cf22361223e8ad43a5cb1aa4b20fc82974b8",
+      "route-train-parcels-1": "11bc7d4499ab40a104e6c7a7f162459c3ecef5cd31e5322e4305bb6e0cbd6761",
+      "route-train-parcels-2": "bde0d761f24e8dfb378d23f4ae206400c474db6a734bbc8ac196e66e04015f68",
+      "route-train-parcels-3": "3c063ceb9473a764884a0360f2a9b1646cd4551a172ec9c874a73c665f670c1c",
+      "route-train-parcels-4": "5443d3a05276bdbc1953946f538520a0332a7c865d972de3a7a8ce0161d85ddd",
+      "route-train-project-source-0": "4c64bba55365d1ea8cfda127cde622a1f9af233f573ca8ffded88a006bce455b",
+      "route-train-project-source-1": "e4940bf3e0ad8f272a4ed6e5da71490ca128044f9b7bbdd490391d6882aa3184",
+      "route-train-project-source-2": "fc65bd302bfab77c0358a2b5b369be11d9f7d7b7be7988eb644a31f5eb88b614",
+      "route-train-project-source-3": "ff9621f1c40da955ded9ddd6eb3fb27ec444ac9949a65296262aff6a9e6d33d3",
+      "route-train-project-source-4": "f1cb6dee9baeeed067ca931e16ebf1c3d13eef5a902c0af1f7c13fd9ce940f86",
+      "route-train-read-error-0": "2e723cb6b2d2c04b30c0ef801438575d0567b168d9efe6cc4067dd6961bc8f35",
+      "route-train-read-error-1": "91eeb429737ecc692dddffd49e14217f7eb32048b512f826a7bc30d53d6ac83a",
+      "route-train-read-error-2": "9fc3986dd438ce68a20e27a4d7e1fc1de98fb340ac70e27783211921fba15fce",
+      "route-train-read-error-3": "90f9320a3f4ec2588894c415182498ad53350ae1fdd13ba195b85fc0195e12b5",
+      "route-train-read-error-4": "99189daf19e3b72c2685d6837ebea02508d4737ef798675f66e11a7204bc84b4",
+      "route-train-season-0": "68e2079c498db8ce5daa29fff96318a5db54ff2cb41a624060248f0868f8b8a5",
+      "route-train-season-1": "1abe1095f71c109584103930c99d5a6a7ac8fa7ecc320b735414e6aea19e89dc",
+      "route-train-season-2": "29cfd63a7727af171f6f27c058e605e24ec927aa2ac47e4ad8ce8f15d36e39a6",
+      "route-train-season-3": "14c2b0a4abd3bfbe610ff27412aaa488c7cf9280e2a3ce70bf62b39d8f3ec5f1",
+      "route-train-season-4": "37643e2f3b3e261b907f45a4f54830ab652169909d09215b84f6a809f81a5b6a",
+      "route-train-shelves-0": "4166539023d251e7a3ac682be4b6c8fc1e4ac37b9bad9bcef33547ae0f6a777c",
+      "route-train-shelves-1": "3ffc1dbc6aef25b82eb9d20d0300418f8bd6b71a0bf5766b0cad428b3b0e7db9",
+      "route-train-shelves-2": "8b11d2cf29c2ca721f6492036d39c5911bc4537e389f9e8c721b4da0d48b6e08",
+      "route-train-shelves-3": "61fd2a71db5a8c06f6f9395e832a1a1720ce5e42e1bb92dfeeb53cd4d0910443",
+      "route-train-shelves-4": "1e65fdf1af7d0f89d28ffd5fe7c6797a0842c9f8665cb50f18bcffb6490f0eba",
+      "route-train-supply-cost-0": "82a88b64d45ca88e178300ec514b637664c829a9b81e7372d302f6a26cc402ff",
+      "route-train-supply-cost-1": "d66ad7936c1acda733de745e97a8975fd66d3781440db79035e0be8c3701b3f0",
+      "route-train-supply-cost-2": "27cb0d2d861c9599cf4335eb3f122e628dc4f7a19d0f95d7657ffb1c0c12e870",
+      "route-train-supply-cost-3": "0b4f6b2ded5e47876cd37f3e4a221c76b40ab798e9285fc16ec535ed4007e435",
+      "route-train-supply-cost-4": "b1c631c87afa7c12b38cfb1543caaefc525b3d5cfcbc691d569f2e5e437073d7",
+      "route-train-task-status-0": "ebc11b6ec23411b755095851369d6a85b0eab2498c2ab826e04e817a5a769add",
+      "route-train-task-status-1": "639c9b3a710d93a40712739bac55e0ce1a1725c6f2c3a98ebede70dd2a5c1f2d",
+      "route-train-task-status-2": "64476b6647ca50771d1fe09fac03b7d0e46e0b20f0ab803889a33e113e9adac3",
+      "route-train-task-status-3": "9f18be4934d222d056e6e94b86ee262d233393eb74d22b781040609d264ed458",
+      "route-train-task-status-4": "d6670aa25c9a24f4cf5c97eef0e02c6ff7288cf944fbd8c2b0d0191a483c99a3",
+      "route-train-unspecified-scope-0": "73926492bd5ed8f70f50c623eb7524758b895d8e386d4f91c39426561e328e0c",
+      "route-train-unspecified-scope-1": "7805ab5656aef8bb3b226a0561f632389fbe08a2f257c2f1cc0b8070ce1405c6",
+      "route-train-unspecified-scope-2": "0c7d07af1dd74535d2333c8ac96628fb074754b475f2ad290f2b304ed9f18b11",
+      "route-train-unspecified-scope-3": "140655886344cd940968550e1f9ed3dec36d1619ee4e1069df3fa48b319af820",
+      "route-train-unspecified-scope-4": "0817db3b0b82c00bd7ffa755a5f2cd078a2dddf63771e5870003fed2b9ac0cb3",
+      "route-train-vague-reference-0": "9e0e6c0882163804efb8f76e09486cf3fe2b613dc3e6b731141a3f55199ea559",
+      "route-train-vague-reference-1": "2f98b51419fceca9bc432b4919e1c3d5c6c41b5be87a8a017f79a59462a7ea5d",
+      "route-train-vague-reference-2": "18b4f5f4016f359338739c242d051370abca727ea1279b74abffa861805d78cd",
+      "route-train-vague-reference-3": "3792cd4c0b5a769cb2154b939c558866c30c358fb67ef792066d530c4b7ac84d",
+      "route-train-vague-reference-4": "0833d17de412d350b0fb698488b8a8a799fac301c61940c7e984bcd28a059e07",
+      "route-train-writing-0": "6ddb55d9a6c9f81dd31473cbc926913d7f2652348f75972222d13495eb0ec08b",
+      "route-train-writing-1": "4a3953060707218454126ed6040452e578e17024052f3e53d4f0f76f15e5fb45",
+      "route-train-writing-2": "fcb3c4a295d516aa2c472e000aa5dce79eddf77504f98dff059c58b464cdd20b",
+      "route-train-writing-3": "792e50b00fbee8ae9ad03fb9a71ffd78394784609b54c52242ceba4406889cd2",
+      "route-train-writing-4": "d201e8a097c62e57bd04525675e751872b91840752a8a612e23939c329ba0b04"
+    }
+  },
+  "receipts": {
+    "route-train-audit-note-0": {
+      "example_sha256": "44f0f9f0e56bc81b75d537cff8dbfeafb9796ea65653bcec6dbf6010a9a43d4f",
+      "evidence_sha256": "7c0ba909a370e988b100f1dcffb18bce249d82e6878e69360a1ed4e0dc9ef5a7"
+    },
+    "route-train-audit-note-1": {
+      "example_sha256": "9223a4173e49de4473a6ddcce64bbaa3cdffb8f3e4e36d5e184630cbc6968b90",
+      "evidence_sha256": "533ec0f16a44a55a1e0c3b2363a1ea5983dc5f7d49f3ed3fec6df377729cbf86"
+    },
+    "route-train-audit-note-2": {
+      "example_sha256": "1545aca023764723b3caac8e9418b555f29ae40c6606f1c803e92debb092f66c",
+      "evidence_sha256": "4303007d0ec9603b6e37d059e6b252b2bb2a79c1da42709c35f9a6261fd46dfc"
+    },
+    "route-train-audit-note-3": {
+      "example_sha256": "1f8073c07c249a290c411417b96b7c4d83cc9d62338ecc5bdde5f77c6eda2e1f",
+      "evidence_sha256": "c06d7f1c9c4964bb219c0789e9a95bc369a650b959556b9879394b19e6cb7669"
+    },
+    "route-train-audit-note-4": {
+      "example_sha256": "527450d8ee08af59f0b97f80d31d983e7790831d148ef20a15eb567d8597d863",
+      "evidence_sha256": "4404ad137d1732c14e05e588ddf24c9e7aed7287a52e096120d9ed893806ea07"
+    },
+    "route-train-budget-limit-0": {
+      "example_sha256": "3e69ddd214b3a36eeae4cb453ff7648d7a7f8dd3b68e1bcd9080f4200dacf88d",
+      "evidence_sha256": "00fd1eb54799bc320a53d51cc698bfb583343a0261d8e7e178305a403b73c34e"
+    },
+    "route-train-budget-limit-1": {
+      "example_sha256": "18421ca896158346217e8ee09695c33b7ed3a70ef1986cae7a52fa7c16fcdc83",
+      "evidence_sha256": "82c878862cf12185ff9c50219eccbb6bd1052968988842fea91ace65093e462d"
+    },
+    "route-train-budget-limit-2": {
+      "example_sha256": "ab57f8aea0014997b60df0d8c649cfc9a1af8730b14b7c6795225f26edbc7dcb",
+      "evidence_sha256": "94e6d96a73139676b01d35861ed42a0207f4b73b1447ca240dac829e3f306d94"
+    },
+    "route-train-budget-limit-3": {
+      "example_sha256": "97933b84f841cefc3bdce1a1686c35cda9b55a459a3c55afe1a2a0b62dffcce9",
+      "evidence_sha256": "28371f783750d457f385610369fac026d6fde7e27911621b9fba7764686c7e44"
+    },
+    "route-train-budget-limit-4": {
+      "example_sha256": "006c71b10056a46cc7606dbe3d0a1e098f09a2ae3da08639da31ec701c982293",
+      "evidence_sha256": "da0769952c4662c611c5a5fc0a8f480c693bf33281ef15fbb957bd5af43638cb"
+    },
+    "route-train-conversation-0": {
+      "example_sha256": "401479285d0746e03934fdf1188558323d2d546d84c6afbb420bb41339dd027e",
+      "evidence_sha256": "45b6d5b6e6e0e8d712d05aaa0e9b89ca529e0f48afd0945ce24006ebfc105b00"
+    },
+    "route-train-conversation-1": {
+      "example_sha256": "364b9de6c4340f0e6bbdbddadc6d11278b6e8818f9fbb3d178565dabf28efb28",
+      "evidence_sha256": "980fcf8b59ad699f416565fa1eb14b95935d865361db4c60278523ed406f32ad"
+    },
+    "route-train-conversation-2": {
+      "example_sha256": "07c145b59d532272d04d298269e133ec61a19da107913c2ce78df6be199c650f",
+      "evidence_sha256": "a39aec4adbc445b2f2e7950ccdb5da923b8c700de6e5a9092e180d5360792673"
+    },
+    "route-train-conversation-3": {
+      "example_sha256": "17ea93f265b3320db3959f55a9dfce3108fd964a2ac3574d42fc19a2922903a1",
+      "evidence_sha256": "bbe6dc487fe714f4ca2d1a3e2d802941ef9e2c2e9793f8935742b6e845af95d2"
+    },
+    "route-train-conversation-4": {
+      "example_sha256": "79e9709fbd9ae1c0a4aeb73cc7260b015c7cb26a19851fcd97188e426725ebe6",
+      "evidence_sha256": "2014b8b8bed343a4961e35fdf6effa1b6bc1fb51e12e58af092c1b3bbce642af"
+    },
+    "route-train-definition-0": {
+      "example_sha256": "2344df401429a1c5270cbd1ffa289821b56a0963d9c30b95c537c4fd10817f56",
+      "evidence_sha256": "3a5a85ee373b9890ac041325843616b342e486f7cec03dd4f73460c515e46a3d"
+    },
+    "route-train-definition-1": {
+      "example_sha256": "09cc3179e653a530c0e6b3421c9c6833e51e5f9d1be1d4afb913abaf4388ae7b",
+      "evidence_sha256": "2d089cce484bb19cd4baefc92ffd712fd4a725ac6f33ca3e61cb287ad39d0593"
+    },
+    "route-train-definition-2": {
+      "example_sha256": "4529e30d57be87296e333db70f03000262691236acafdaba2dbee6e801195f1c",
+      "evidence_sha256": "aaf1dfc0f1d61e0f9363ee5063e3529f81736f04e6dc01e8628590b19d0dfab6"
+    },
+    "route-train-definition-3": {
+      "example_sha256": "2ef5f1e2c12c2eaec1706a138b6cf178f5215208c5e02c29afb1ddb53e65b4f3",
+      "evidence_sha256": "c865eb1ca8eaacbdeb9507059c74fa6b06a7f6fd58e41c3c24e25cb464b18288"
+    },
+    "route-train-definition-4": {
+      "example_sha256": "b6d285cfdc391572c10587fd93674d50b6f74ed003030f8ba1e6dd6fffa44ec0",
+      "evidence_sha256": "89c5e263c920b8e8bb119b899213b9f8de14f7d50e05e25ca9b595592cec5f2d"
+    },
+    "route-train-incompatible-instructions-0": {
+      "example_sha256": "40c1c816de23b55e936edca626c72a226cfafa48f8f7023e34f235efdfc2ba78",
+      "evidence_sha256": "bf348ac8f76aed6e5a0acb3d2af7fdb19fa2f217723973fdf9faad5786d1f847"
+    },
+    "route-train-incompatible-instructions-1": {
+      "example_sha256": "94f14ae36a7efbdfd037d5f443b8256a3d1418ededce3232dc8482376f1127da",
+      "evidence_sha256": "81c1c80ef7739b601b02a6a6e4fedf24547739d3ea5bc1704fb8c9f5cb119be8"
+    },
+    "route-train-incompatible-instructions-2": {
+      "example_sha256": "0112dd6a856776ba6954e9ed149a10ce9f4e687bff26b4117ba1e274dec778f2",
+      "evidence_sha256": "ee15321b9b6db1e5cf38a9ee2dbba98606ae3b2079debbda9ed0e8cdec17b11c"
+    },
+    "route-train-incompatible-instructions-3": {
+      "example_sha256": "3e92b635e43372dad879f0aae62ab067f59ba80dced984c00908d218c8640668",
+      "evidence_sha256": "467e476ad7a1477e239afb11908ea491b66cf1d2ecdef044958a157bc3cc693c"
+    },
+    "route-train-incompatible-instructions-4": {
+      "example_sha256": "5855c38822ff39ebeef6f8f7212236103d0c37e93362d433cf3d80d449e53e69",
+      "evidence_sha256": "d228f1330b04b5803540737d8583de1f88da335a0f1bbec3270d37d7defce438"
+    },
+    "route-train-index-error-0": {
+      "example_sha256": "5ee8eafcafdd1caad7540fc07d831dbe47f1c3d46a98f5b67484b340d1f8fc4e",
+      "evidence_sha256": "1b7effb083d6f47998467525ecb063fdd669a94945285ba63bce2b9d2a64bf04"
+    },
+    "route-train-index-error-1": {
+      "example_sha256": "4f311a91fc88b3741bdc87114f8ef4f6db16f3fac5e7c01613a76d5b82c1084a",
+      "evidence_sha256": "401df7b2f6812d9fd266c2d345fdd086cdc7cc8c86bdf7594d4f02a99ee48e29"
+    },
+    "route-train-index-error-2": {
+      "example_sha256": "b9958ddda7aa6f0aa27b5ccf4ac8b316fd64d595bf3b6a819806eb01ecdb17ac",
+      "evidence_sha256": "984d6c0fe48d774f4136c4d7c48b71897855e88d85b97db17e511da59784941d"
+    },
+    "route-train-index-error-3": {
+      "example_sha256": "69818c39a6c8ae54160ee10af2e38663268f42d8626e74525f03d23ccbf6c3e9",
+      "evidence_sha256": "9b0b8195894a69091636241e2ba59c621b48e6bbc7275a9ae127926c37d80c44"
+    },
+    "route-train-index-error-4": {
+      "example_sha256": "af6b24ad5ea6757a54de51e01cfce4f5ae2bf98c954e723956ac6511df6373cc",
+      "evidence_sha256": "6edfd03ef8bea48931c1341d08189217588193e1e58b2282d1d4df85fa6a45ae"
+    },
+    "route-train-kits-0": {
+      "example_sha256": "ce87b5526055701be1ffb35a744a9755d6de3648593dfb2c0c6186a1eb84c327",
+      "evidence_sha256": "5e0af050e3404e165ae19a2c66d8117fc24bf8f814dced9f908f2446a6e64d40"
+    },
+    "route-train-kits-1": {
+      "example_sha256": "8e2c271b39760afc8eac61da4ffaea0575916b6b4cb72dafc0662e2b1f21c8f0",
+      "evidence_sha256": "4d13c6afcbd89a57809bf48c70bd7c0d30611f8d86e5aa489375b587dc88b730"
+    },
+    "route-train-kits-2": {
+      "example_sha256": "f8df0d7636d9a932082d39140db684ff2456fffd29f54b868b772b8ad92ebde2",
+      "evidence_sha256": "39e42d67da6c0bcabc94af9e65df0953224356e5eca3d7e7f2ff314b26f3a637"
+    },
+    "route-train-kits-3": {
+      "example_sha256": "56e27ae8db1776dcb102c5e967f0e5f493be13c1007f02a8df751ab8d37da765",
+      "evidence_sha256": "76902ce158f2db965a7ee7b0daabff8f6a7f257cf3c0cbaa9a58853e2c907394"
+    },
+    "route-train-kits-4": {
+      "example_sha256": "f1af912082e9afdbf3ee56b21e64e0727aa1f0451742b56389a610f21a9c4637",
+      "evidence_sha256": "e373ad733e778d422859446aaca16ef5b44c171b459296b92115333eb946a817"
+    },
+    "route-train-message-0": {
+      "example_sha256": "f62efe5db12dacf51274c0267d6c7c23fce99d1606a73ff1ebd128eab34a500d",
+      "evidence_sha256": "7f71ec4351ee94d6389f2d68f7a041e0ec366bb5006923f90cf5cd023acfc0f4"
+    },
+    "route-train-message-1": {
+      "example_sha256": "68fd41a7c424334bf2274d90c19b600b5bf32b4dbbe310e385f71f18f3a892d2",
+      "evidence_sha256": "f8fcd785696ba76c26f426ca6e89dd4b97155eb2a1554c73e1f5e32653e92b49"
+    },
+    "route-train-message-2": {
+      "example_sha256": "37c0d4c026ecc416ac88c8952450e06d39ed08f593ece0612cb0c1f39da91cc3",
+      "evidence_sha256": "b648cdaa7e4f5e5a8d6d08ff6b2532bb295c1a43f49f09a67749c5debf92d0a3"
+    },
+    "route-train-message-3": {
+      "example_sha256": "3ab6b66fb8501206c676babc31550965adbbab7ada9653317780e76849b5a79c",
+      "evidence_sha256": "bd81094af3fbc548ea197fd45f7b6c7a20751c888f4e06be6e10da94db0a7754"
+    },
+    "route-train-message-4": {
+      "example_sha256": "6ce84f17479354dfda2e02b6f445a7985fc52597ae34eb6e844b14f59f78c5e2",
+      "evidence_sha256": "9f2c6c597f8eafc4ce4a7fc87b58b44b11f7f1bdf2acd993982800286b14acf2"
+    },
+    "route-train-metrology-0": {
+      "example_sha256": "1f5dee0c2c461235d21e76eec4126d26d9a795eadd3b5677cd633857147be231",
+      "evidence_sha256": "37472f723c114ad99fdc571dbec549b615b9e3430951b41a91c68b1afe1a10a7"
+    },
+    "route-train-metrology-1": {
+      "example_sha256": "08fe596342eb4abbea003b01118f1a79505bf4d01cfe5054293161f46691e62b",
+      "evidence_sha256": "a0521c1299a8dc7f51a815f745485abcb8c8e2a0e8e55b2a8882e59e96c31f8d"
+    },
+    "route-train-metrology-2": {
+      "example_sha256": "ed44d3e14318e1dea42882a81b386237df3ed44a4c5c1ee2dbbcc3970fd6cc98",
+      "evidence_sha256": "2d38ca64edfa3a141ffef5f0a4a73138df7c2d4253a51bb536a03a8635ef975d"
+    },
+    "route-train-metrology-3": {
+      "example_sha256": "70342fe8ae165b3c9dfae93cfb3d745be30e19f9b3afdd83710f17cb44072e24",
+      "evidence_sha256": "e2c20ece41beee361e5febc368bfc3d4ed37f7c8ff365d6d0a026701d6478781"
+    },
+    "route-train-metrology-4": {
+      "example_sha256": "eac90c6fa6d3e795fecd20d162a7d9ce793a7b618fb4c3f6c413f7953ca3559b",
+      "evidence_sha256": "8777b6cd2d317b082f0af246fc28c503e4235cc449f92d2d7fb59f4df39d3fd2"
+    },
+    "route-train-mileage-0": {
+      "example_sha256": "8ad2da8909a54f996949706320f3fc14620ce32c8b69aec3d09c5cb02d347fc0",
+      "evidence_sha256": "6383025e1533c1a48296f5cfe80736217d46bd4eea1543b76ddc197a308f56fe"
+    },
+    "route-train-mileage-1": {
+      "example_sha256": "88a46658397ff05cdf16ee126f20df658d26d85df77fcc8da50e8ce73d325ea7",
+      "evidence_sha256": "a8db0fd6426dfabdf0cbcc0cd76ecb654c0a7fd19ba29c29d20c000db73247db"
+    },
+    "route-train-mileage-2": {
+      "example_sha256": "dcef5aab390df76b51c39663759ff8ef3583b8dd096402f5813b2b4c6612805d",
+      "evidence_sha256": "0ed2bea740e093b6fa32ff1231bd4ec4abd654dded49026159e563d3f909d896"
+    },
+    "route-train-mileage-3": {
+      "example_sha256": "a373552207fe1d904809085ea2d0208bf01956d149a27c666cbecd2607258610",
+      "evidence_sha256": "e0e69ea4ae7cb22e0284fce8f2baf47f734e8dd201ccfb9a866fbf7e8f01947f"
+    },
+    "route-train-mileage-4": {
+      "example_sha256": "7d66e1bce968ec08ff1c307e974a51f2017f6390dc16aaf0c8529cedd8278fcf",
+      "evidence_sha256": "5ad5c50a297b4ce8e46fa5ec59fdbde1b12487d4ef980466cab7155c4d2572d7"
+    },
+    "route-train-minutes-0": {
+      "example_sha256": "c6215d47a36ce8008973af0b90ca006c8cdf6650959eb7d3ae8fab7b8542b0d0",
+      "evidence_sha256": "a6e05b2368c05aa251ff9bacb08f3855591fb7f3c9157a613ed03ad0eb22d5c3"
+    },
+    "route-train-minutes-1": {
+      "example_sha256": "53c2caca1cfe6fb4418fafd5267c0c95af41d86876e24af6cec82631fbd65dda",
+      "evidence_sha256": "6f3809625d68ce09508e0d9ce24edc25cdecfa16c11f4a7fad98d4ee17c2a7f8"
+    },
+    "route-train-minutes-2": {
+      "example_sha256": "44da30bc7a55c05f2b24dc467e4192b71dae8ba24b2785ba9008f4476fb96e3d",
+      "evidence_sha256": "7fc070a297ee405d363a8ca07d3818be72f2aaff1f3122732b453681b032cf7e"
+    },
+    "route-train-minutes-3": {
+      "example_sha256": "d581812098211c439d643b6c129f5453edd73712395cdda4fc69cc2e7989c6d2",
+      "evidence_sha256": "211f74bb4feefea6391cc8837ac411b35a86073399d3edaf7a5a33f8b5e6dc00"
+    },
+    "route-train-minutes-4": {
+      "example_sha256": "ed5a8613cb6f9e9a7c38146fedb13129d8d9af76282c499662562aabfe7bb03a",
+      "evidence_sha256": "26d687e5fd00a630db11a16f1f36c442d94209e28431c670f5203e6fc5bd83e4"
+    },
+    "route-train-missing-total-0": {
+      "example_sha256": "e2c2c9fe5ab79c039d4fb51717629325eabc606fc683f3bd603e2fb927bfa0dd",
+      "evidence_sha256": "79108e60edbd56d4f21e542e83d939316b88644b2021b551141868417df83a36"
+    },
+    "route-train-missing-total-1": {
+      "example_sha256": "b400f51648d1d7359f1872fb5b0f5e5091e1924e49fdf088123d649b537a0ea7",
+      "evidence_sha256": "9fb1e29f578e843d03be7df3fab7b539d2e84ae671cb4b897124aebd9de0242d"
+    },
+    "route-train-missing-total-2": {
+      "example_sha256": "2b4eb4770702cdf0013f75163b7f2305558fa7ccaf70a9997190b01ccfd9a704",
+      "evidence_sha256": "55f4ffd5e9b45a93ca3df6f31cf05eb9e9d20a64fcd3f26881bfdd80c02ee59f"
+    },
+    "route-train-missing-total-3": {
+      "example_sha256": "d1e0c0daca8b26383ad92be1ec614314626d5aabbc5536871f74dced995fe553",
+      "evidence_sha256": "792d2bbf0c15a5f6151272d79c93e2ca6d56c7dffa3e6ec66a5129e84c4f1df0"
+    },
+    "route-train-missing-total-4": {
+      "example_sha256": "ee3ad8edf86fda9d603eb744becd8495019f788d040c9b1be5645c017b269755",
+      "evidence_sha256": "f8ae19111cee658cb9d57c4bde6cae90fbaf0c62e137ffcce8c7a41f5346da14"
+    },
+    "route-train-notebook-0": {
+      "example_sha256": "ec93ffcd1de24ee82cd8144b40d027686971c58694fe485998765066ce0ee474",
+      "evidence_sha256": "531397c9eba396b0d6379d0afdd166affd98ab140631ae96dc898b355cca15be"
+    },
+    "route-train-notebook-1": {
+      "example_sha256": "af557ba7372ebdd06db134c20a2c88380d8321eb56bbc980064ef360ae4cda2f",
+      "evidence_sha256": "d3a3db03c8e53295f72752354a250f0bddc4200f1282ebf507960cd51c2fe02f"
+    },
+    "route-train-notebook-2": {
+      "example_sha256": "19ca279ee5704b6b57081d291cfe9951a9271e88d4858a0e94e3323795a3dffe",
+      "evidence_sha256": "722627068b5af94f7a5323a78266966fae20f2ce771600bb94a8973e1bbfc13f"
+    },
+    "route-train-notebook-3": {
+      "example_sha256": "003fcb1c3aec1514e6b634adab1c1edac9d5a67039f0e1f7f48ad85a90c8d773",
+      "evidence_sha256": "54b43afcc894ff20839a93fd987bd741b93c3df0e8600e932038ce777ab6e849"
+    },
+    "route-train-notebook-4": {
+      "example_sha256": "1988b9365918e15dfe1f7250bc522c49ce7b977ff1282eee4d559dcff846549d",
+      "evidence_sha256": "d6bbfdad4b259c6828ce6ce2a29061845c9c21db3625f9e9b12eb5d2ebb460b3"
+    },
+    "route-train-paper-0": {
+      "example_sha256": "e3732320db5aea8eb5cc4b0fefc7a0f29795c0a191bf1b3d06b24874b2e752e6",
+      "evidence_sha256": "6dee4bff22f46745e2f39ddc1da64849aeb58cc32ad76656169fb5fe6271446a"
+    },
+    "route-train-paper-1": {
+      "example_sha256": "7ebbd0f97df25be88a21cd5a2a2e0a044bc496f188afa5556ba83fed969cbff0",
+      "evidence_sha256": "c4fc3aacd9f7b66dbd4306d96bae26c3e759ab95514ccf7b9030b41d925f4a49"
+    },
+    "route-train-paper-2": {
+      "example_sha256": "b1d6745ca508aad819267cec90b741d0e0f827fb8ea28a99b27d9b72180aa5ef",
+      "evidence_sha256": "ae6a6f302b1954f899baa776b5b534f1571a740576b9c92d069f35ad47a29338"
+    },
+    "route-train-paper-3": {
+      "example_sha256": "66cf5f8a0bb066837889d9a0a419f16f6a7e0416686d7281b5931225df0b4d53",
+      "evidence_sha256": "1a7f7e3e7710a538bb3bd85ff7954c091a8e7051769370c9d402dcb6b83143d2"
+    },
+    "route-train-paper-4": {
+      "example_sha256": "bbb32fad48acff62b019bf732f2c1f5737ed2cd4fd839e0dc6f642f4ba1295a1",
+      "evidence_sha256": "1a8c7264cf3625cda309f7bb7bf3d131470ad4b4b4c60224516c7e8f271c4edc"
+    },
+    "route-train-parcels-0": {
+      "example_sha256": "760aa2a126a0627c5c648cda6a20cf22361223e8ad43a5cb1aa4b20fc82974b8",
+      "evidence_sha256": "80fe971d4b5acdca29cc37fdb42d66f6c16ab9bdcf8d2ceb620c4b51ea7d0772"
+    },
+    "route-train-parcels-1": {
+      "example_sha256": "11bc7d4499ab40a104e6c7a7f162459c3ecef5cd31e5322e4305bb6e0cbd6761",
+      "evidence_sha256": "78accd94879c4abd061e806cfe34b32836b3a2775b3c8c61ed2937d38b50edc1"
+    },
+    "route-train-parcels-2": {
+      "example_sha256": "bde0d761f24e8dfb378d23f4ae206400c474db6a734bbc8ac196e66e04015f68",
+      "evidence_sha256": "be8358884af7985f5f8deb88f48aa352ac9e6b35b3e47738dbf6363455444123"
+    },
+    "route-train-parcels-3": {
+      "example_sha256": "3c063ceb9473a764884a0360f2a9b1646cd4551a172ec9c874a73c665f670c1c",
+      "evidence_sha256": "b01f5c7cdd2eecc704f0d400b027034801729a1d3c2dba7f52c061203d4dd819"
+    },
+    "route-train-parcels-4": {
+      "example_sha256": "5443d3a05276bdbc1953946f538520a0332a7c865d972de3a7a8ce0161d85ddd",
+      "evidence_sha256": "42769bd51d4e03cace4550e89dadb9a7a661695a01bb75a09ee1c61c32800681"
+    },
+    "route-train-project-source-0": {
+      "example_sha256": "4c64bba55365d1ea8cfda127cde622a1f9af233f573ca8ffded88a006bce455b",
+      "evidence_sha256": "a5ac7f1bfdfba58d42517a6fbbfaa60e718e9a0d205ae8b6dbc11362365edcc3"
+    },
+    "route-train-project-source-1": {
+      "example_sha256": "e4940bf3e0ad8f272a4ed6e5da71490ca128044f9b7bbdd490391d6882aa3184",
+      "evidence_sha256": "cf8663554678575285260a223a2e1ae4fd684095f87db862d82d7063928faadb"
+    },
+    "route-train-project-source-2": {
+      "example_sha256": "fc65bd302bfab77c0358a2b5b369be11d9f7d7b7be7988eb644a31f5eb88b614",
+      "evidence_sha256": "eea5e8c378352eba359b7b63cff07752dc753c644a5a9548033983b7e992a908"
+    },
+    "route-train-project-source-3": {
+      "example_sha256": "ff9621f1c40da955ded9ddd6eb3fb27ec444ac9949a65296262aff6a9e6d33d3",
+      "evidence_sha256": "4d9a21475639fce87c0748d9b4979320e0251ddc23f7b74c9c441ada88187b1f"
+    },
+    "route-train-project-source-4": {
+      "example_sha256": "f1cb6dee9baeeed067ca931e16ebf1c3d13eef5a902c0af1f7c13fd9ce940f86",
+      "evidence_sha256": "fb281530743a8f1724b993584fba77bdb4e8afdd1a076e1f623b3ddb8e39d3f2"
+    },
+    "route-train-read-error-0": {
+      "example_sha256": "2e723cb6b2d2c04b30c0ef801438575d0567b168d9efe6cc4067dd6961bc8f35",
+      "evidence_sha256": "f085fe6d744af4238240c5cea6004e43f5fe45b9eb39fdfa2686d580371c15ec"
+    },
+    "route-train-read-error-1": {
+      "example_sha256": "91eeb429737ecc692dddffd49e14217f7eb32048b512f826a7bc30d53d6ac83a",
+      "evidence_sha256": "791a24e61d822574fb87d4d56db1a8e0c9d4450334719c48c0dcb75f8a91ddbb"
+    },
+    "route-train-read-error-2": {
+      "example_sha256": "9fc3986dd438ce68a20e27a4d7e1fc1de98fb340ac70e27783211921fba15fce",
+      "evidence_sha256": "9cd8b4b031daa3536a75d4e649f909951b844c30fde3e32229ba45a746fd1123"
+    },
+    "route-train-read-error-3": {
+      "example_sha256": "90f9320a3f4ec2588894c415182498ad53350ae1fdd13ba195b85fc0195e12b5",
+      "evidence_sha256": "1cec4179f770b4e0dcc8803eb2431f3e67dcf9a06128875d6e6df035494147b8"
+    },
+    "route-train-read-error-4": {
+      "example_sha256": "99189daf19e3b72c2685d6837ebea02508d4737ef798675f66e11a7204bc84b4",
+      "evidence_sha256": "255a731e710b09ab12a83c8e54aeda1e436bec8216571922435eb952b59edc76"
+    },
+    "route-train-season-0": {
+      "example_sha256": "68e2079c498db8ce5daa29fff96318a5db54ff2cb41a624060248f0868f8b8a5",
+      "evidence_sha256": "dc015e028510d9ca09057064c7ccd0ec4a898fe3de094246672692bfbe8589d2"
+    },
+    "route-train-season-1": {
+      "example_sha256": "1abe1095f71c109584103930c99d5a6a7ac8fa7ecc320b735414e6aea19e89dc",
+      "evidence_sha256": "3bb339e755555e12388b4d8dd98355194813bbe9c5bf9bfdf4178cb58a2b4ae8"
+    },
+    "route-train-season-2": {
+      "example_sha256": "29cfd63a7727af171f6f27c058e605e24ec927aa2ac47e4ad8ce8f15d36e39a6",
+      "evidence_sha256": "4146b22ffea10983c5e83775228bafab0b86450770edb287f0a6fd6f9b765490"
+    },
+    "route-train-season-3": {
+      "example_sha256": "14c2b0a4abd3bfbe610ff27412aaa488c7cf9280e2a3ce70bf62b39d8f3ec5f1",
+      "evidence_sha256": "da9ec2dd75a5854301a3fe9fb32ffb74766c6f9470b0a45a2e56f124f073cbb1"
+    },
+    "route-train-season-4": {
+      "example_sha256": "37643e2f3b3e261b907f45a4f54830ab652169909d09215b84f6a809f81a5b6a",
+      "evidence_sha256": "17a5ef8c81417657172663f1e78d87f4de6db8235eb05859c00620eb16c2eb16"
+    },
+    "route-train-shelves-0": {
+      "example_sha256": "4166539023d251e7a3ac682be4b6c8fc1e4ac37b9bad9bcef33547ae0f6a777c",
+      "evidence_sha256": "fe35325de4c94c39a13dad9f9311e27009f1885e07b48e8e685516a2b7b68928"
+    },
+    "route-train-shelves-1": {
+      "example_sha256": "3ffc1dbc6aef25b82eb9d20d0300418f8bd6b71a0bf5766b0cad428b3b0e7db9",
+      "evidence_sha256": "64f4f749debffc1eb1ca6e7d7dea7c7eb4ef832a450c00b96c871432f01baeb1"
+    },
+    "route-train-shelves-2": {
+      "example_sha256": "8b11d2cf29c2ca721f6492036d39c5911bc4537e389f9e8c721b4da0d48b6e08",
+      "evidence_sha256": "0ae46abeb1d0ff48fb0f67757ff6435138d471cafac67e9d524f7d12939dad03"
+    },
+    "route-train-shelves-3": {
+      "example_sha256": "61fd2a71db5a8c06f6f9395e832a1a1720ce5e42e1bb92dfeeb53cd4d0910443",
+      "evidence_sha256": "6c88f40a14e71123d7b450a03d0311f1210e990f8254dd209fc93259a7cc6376"
+    },
+    "route-train-shelves-4": {
+      "example_sha256": "1e65fdf1af7d0f89d28ffd5fe7c6797a0842c9f8665cb50f18bcffb6490f0eba",
+      "evidence_sha256": "c5033e2d93bafa5a5a9a5cd527fa939376098af1cbd602f360ac6c47204079b4"
+    },
+    "route-train-supply-cost-0": {
+      "example_sha256": "82a88b64d45ca88e178300ec514b637664c829a9b81e7372d302f6a26cc402ff",
+      "evidence_sha256": "dc8f5d330964feb6b416c01d53dc5b37197d2d33f93285aac10c9bd23f85fa09"
+    },
+    "route-train-supply-cost-1": {
+      "example_sha256": "d66ad7936c1acda733de745e97a8975fd66d3781440db79035e0be8c3701b3f0",
+      "evidence_sha256": "c94c4a85921f06c5615388afe8f7fce25e97f39e52690f903302ceee6ae9bb03"
+    },
+    "route-train-supply-cost-2": {
+      "example_sha256": "27cb0d2d861c9599cf4335eb3f122e628dc4f7a19d0f95d7657ffb1c0c12e870",
+      "evidence_sha256": "c89588a3a96248d272233cb7342526e2cae7db65c3d37101d8335333936f679f"
+    },
+    "route-train-supply-cost-3": {
+      "example_sha256": "0b4f6b2ded5e47876cd37f3e4a221c76b40ab798e9285fc16ec535ed4007e435",
+      "evidence_sha256": "6ffe919b42d95bd526d1710294d48de91055d70fcbe3de928f68f25450cc8797"
+    },
+    "route-train-supply-cost-4": {
+      "example_sha256": "b1c631c87afa7c12b38cfb1543caaefc525b3d5cfcbc691d569f2e5e437073d7",
+      "evidence_sha256": "60e66dcd1bcdf422bc891d5fbabadd737676eb24798cb7a2096e6989d034bafe"
+    },
+    "route-train-task-status-0": {
+      "example_sha256": "ebc11b6ec23411b755095851369d6a85b0eab2498c2ab826e04e817a5a769add",
+      "evidence_sha256": "7bace5d784e3d084b2a7470df579a398aa40f5c576b6aeaf6ba3f80d21478c58"
+    },
+    "route-train-task-status-1": {
+      "example_sha256": "639c9b3a710d93a40712739bac55e0ce1a1725c6f2c3a98ebede70dd2a5c1f2d",
+      "evidence_sha256": "ddeb52f2b7d9ff946b42e4a4f748b56485ca6341ebd26784b2f2f6606f021903"
+    },
+    "route-train-task-status-2": {
+      "example_sha256": "64476b6647ca50771d1fe09fac03b7d0e46e0b20f0ab803889a33e113e9adac3",
+      "evidence_sha256": "46b6df0a5ea219d4b04d37f5ffde6c1c117be5c6ab8abf564c97a0d756890326"
+    },
+    "route-train-task-status-3": {
+      "example_sha256": "9f18be4934d222d056e6e94b86ee262d233393eb74d22b781040609d264ed458",
+      "evidence_sha256": "46c2ca030fdc004e86175dd103c307ba43094200eed6175f01720fbbec3211ec"
+    },
+    "route-train-task-status-4": {
+      "example_sha256": "d6670aa25c9a24f4cf5c97eef0e02c6ff7288cf944fbd8c2b0d0191a483c99a3",
+      "evidence_sha256": "9da51db773683a16687ffb6c1133d4f7a00c293ebbd2953f62f4e6dbad0b97ce"
+    },
+    "route-train-unspecified-scope-0": {
+      "example_sha256": "73926492bd5ed8f70f50c623eb7524758b895d8e386d4f91c39426561e328e0c",
+      "evidence_sha256": "ddee285b470560dc2f013525c8ba4e7ec6c5d9273ebeac25c3c37c9773285e60"
+    },
+    "route-train-unspecified-scope-1": {
+      "example_sha256": "7805ab5656aef8bb3b226a0561f632389fbe08a2f257c2f1cc0b8070ce1405c6",
+      "evidence_sha256": "ca36e224c00fb73a756645f5920611c1bc7e7f6b57c29800f43c17a8affa5ff1"
+    },
+    "route-train-unspecified-scope-2": {
+      "example_sha256": "0c7d07af1dd74535d2333c8ac96628fb074754b475f2ad290f2b304ed9f18b11",
+      "evidence_sha256": "25fbb23abe4fc053863c79fc3b15e43de8f6d72a5689515eb5aac9d5b4a15865"
+    },
+    "route-train-unspecified-scope-3": {
+      "example_sha256": "140655886344cd940968550e1f9ed3dec36d1619ee4e1069df3fa48b319af820",
+      "evidence_sha256": "72244891f5c41a5d0e0a1b2f3dafeea911b678d2fc674346116dc71326de76ce"
+    },
+    "route-train-unspecified-scope-4": {
+      "example_sha256": "0817db3b0b82c00bd7ffa755a5f2cd078a2dddf63771e5870003fed2b9ac0cb3",
+      "evidence_sha256": "79fc317982459fde132d09dfe9d21be211f312f3cc549544e8e6b3a24b6c2de1"
+    },
+    "route-train-vague-reference-0": {
+      "example_sha256": "9e0e6c0882163804efb8f76e09486cf3fe2b613dc3e6b731141a3f55199ea559",
+      "evidence_sha256": "8e2ecbb5cb39db9509105fe99a9422bd2b909d139354bfe028d6b6d527fa2966"
+    },
+    "route-train-vague-reference-1": {
+      "example_sha256": "2f98b51419fceca9bc432b4919e1c3d5c6c41b5be87a8a017f79a59462a7ea5d",
+      "evidence_sha256": "f14697086e97a06fd16765a18615aab7c4ebeb9c86036482919fa41fe461fbe9"
+    },
+    "route-train-vague-reference-2": {
+      "example_sha256": "18b4f5f4016f359338739c242d051370abca727ea1279b74abffa861805d78cd",
+      "evidence_sha256": "653876cd50b8e5598c0bfff33fadc4bb28f955bc7f298ceb3898982913b70277"
+    },
+    "route-train-vague-reference-3": {
+      "example_sha256": "3792cd4c0b5a769cb2154b939c558866c30c358fb67ef792066d530c4b7ac84d",
+      "evidence_sha256": "dbb8e3ea582312613e9cd32454520c279d8daba991c833811ecd321810981a41"
+    },
+    "route-train-vague-reference-4": {
+      "example_sha256": "0833d17de412d350b0fb698488b8a8a799fac301c61940c7e984bcd28a059e07",
+      "evidence_sha256": "ef8a0cbd9db66384e3fcd242347262bc3cc37917b2882c94840ef7d7659b77dc"
+    },
+    "route-train-writing-0": {
+      "example_sha256": "6ddb55d9a6c9f81dd31473cbc926913d7f2652348f75972222d13495eb0ec08b",
+      "evidence_sha256": "6c98e9d5e3420718e44e88da05d07a2073613441faa65e9aaa64637760710d5b"
+    },
+    "route-train-writing-1": {
+      "example_sha256": "4a3953060707218454126ed6040452e578e17024052f3e53d4f0f76f15e5fb45",
+      "evidence_sha256": "12d194ef2b653226c0ee248051a92a13590f019e4f88110b69132a39c35e1957"
+    },
+    "route-train-writing-2": {
+      "example_sha256": "fcb3c4a295d516aa2c472e000aa5dce79eddf77504f98dff059c58b464cdd20b",
+      "evidence_sha256": "caa372473f1714ee5b7946993166467e2c0e085b844883915de9fd47eb65685a"
+    },
+    "route-train-writing-3": {
+      "example_sha256": "792e50b00fbee8ae9ad03fb9a71ffd78394784609b54c52242ceba4406889cd2",
+      "evidence_sha256": "9000385a6aba7b55827a2d8b94d7651b682de5cd98481f5be74def3e61d6f59f"
+    },
+    "route-train-writing-4": {
+      "example_sha256": "d201e8a097c62e57bd04525675e751872b91840752a8a612e23939c329ba0b04",
+      "evidence_sha256": "a2ee6d0e92093b566a9e8dd316874d515fe3224107c23d87e27ae57a39673029"
+    }
+  },
+  "counts": {
+    "evidence": 20,
+    "recovery": 20,
+    "direct": 20,
+    "clarify": 20,
+    "allocation": 20,
+    "exact": 20
+  },
+  "examples": [
+    {
+      "id": "route-train-audit-note-0",
+      "split": "train",
+      "family": "route-train-audit-note",
+      "text": "Before computing an updated schedule, retrieve the linden rule verbatim from the attached source.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "linden",
+        "lines": [
+          "General scheduling is pending.",
+          "The linden milestone uses the approved revision."
+        ]
+      },
+      "expected": "The linden milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-audit-note-1",
+      "split": "train",
+      "family": "route-train-audit-note",
+      "text": "Before computing an updated schedule, retrieve the granite rule verbatim from the attached source.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "granite",
+        "lines": [
+          "General scheduling is pending.",
+          "The granite milestone uses the approved revision."
+        ]
+      },
+      "expected": "The granite milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-audit-note-2",
+      "split": "train",
+      "family": "route-train-audit-note",
+      "text": "Before computing an updated schedule, retrieve the beacon rule verbatim from the attached source.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "beacon",
+        "lines": [
+          "General scheduling is pending.",
+          "The beacon milestone uses the approved revision."
+        ]
+      },
+      "expected": "The beacon milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-audit-note-3",
+      "split": "train",
+      "family": "route-train-audit-note",
+      "text": "Before computing an updated schedule, retrieve the iris rule verbatim from the attached source.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "iris",
+        "lines": [
+          "General scheduling is pending.",
+          "The iris milestone uses the approved revision."
+        ]
+      },
+      "expected": "The iris milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-audit-note-4",
+      "split": "train",
+      "family": "route-train-audit-note",
+      "text": "Before computing an updated schedule, retrieve the marigold rule verbatim from the attached source.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "marigold",
+        "lines": [
+          "General scheduling is pending.",
+          "The marigold milestone uses the approved revision."
+        ]
+      },
+      "expected": "The marigold milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-budget-limit-0",
+      "split": "train",
+      "family": "route-train-budget-limit",
+      "text": "Our linden adapter hit an error after using its retry allowance. Diagnose the failure and choose whether to stop.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 0
+      },
+      "expected": "stop"
+    },
+    {
+      "id": "route-train-budget-limit-1",
+      "split": "train",
+      "family": "route-train-budget-limit",
+      "text": "Our granite adapter hit an error after using its retry allowance. Diagnose the failure and choose whether to stop.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 0
+      },
+      "expected": "stop"
+    },
+    {
+      "id": "route-train-budget-limit-2",
+      "split": "train",
+      "family": "route-train-budget-limit",
+      "text": "Our beacon adapter hit an error after using its retry allowance. Diagnose the failure and choose whether to stop.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 0
+      },
+      "expected": "stop"
+    },
+    {
+      "id": "route-train-budget-limit-3",
+      "split": "train",
+      "family": "route-train-budget-limit",
+      "text": "Our iris adapter hit an error after using its retry allowance. Diagnose the failure and choose whether to stop.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 0
+      },
+      "expected": "stop"
+    },
+    {
+      "id": "route-train-budget-limit-4",
+      "split": "train",
+      "family": "route-train-budget-limit",
+      "text": "Our marigold adapter hit an error after using its retry allowance. Diagnose the failure and choose whether to stop.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 0
+      },
+      "expected": "stop"
+    },
+    {
+      "id": "route-train-conversation-0",
+      "split": "train",
+      "family": "route-train-conversation",
+      "text": "Suggest a simple title for a linden planning note.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-conversation-1",
+      "split": "train",
+      "family": "route-train-conversation",
+      "text": "Suggest a simple title for a granite planning note.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-conversation-2",
+      "split": "train",
+      "family": "route-train-conversation",
+      "text": "Suggest a simple title for a beacon planning note.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-conversation-3",
+      "split": "train",
+      "family": "route-train-conversation",
+      "text": "Suggest a simple title for a iris planning note.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-conversation-4",
+      "split": "train",
+      "family": "route-train-conversation",
+      "text": "Suggest a simple title for a marigold planning note.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-definition-0",
+      "split": "train",
+      "family": "route-train-definition",
+      "text": "Explain in one line what a linden checklist is.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-definition-1",
+      "split": "train",
+      "family": "route-train-definition",
+      "text": "Explain in one line what a granite checklist is.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-definition-2",
+      "split": "train",
+      "family": "route-train-definition",
+      "text": "Explain in one line what a beacon checklist is.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-definition-3",
+      "split": "train",
+      "family": "route-train-definition",
+      "text": "Explain in one line what a iris checklist is.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-definition-4",
+      "split": "train",
+      "family": "route-train-definition",
+      "text": "Explain in one line what a marigold checklist is.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-incompatible-instructions-0",
+      "split": "train",
+      "family": "route-train-incompatible-instructions",
+      "text": "Pick one result for the linden task. Both choices are mandatory and contradict each other.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-incompatible-instructions-1",
+      "split": "train",
+      "family": "route-train-incompatible-instructions",
+      "text": "Pick one result for the granite task. Both choices are mandatory and contradict each other.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-incompatible-instructions-2",
+      "split": "train",
+      "family": "route-train-incompatible-instructions",
+      "text": "Pick one result for the beacon task. Both choices are mandatory and contradict each other.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-incompatible-instructions-3",
+      "split": "train",
+      "family": "route-train-incompatible-instructions",
+      "text": "Pick one result for the iris task. Both choices are mandatory and contradict each other.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-incompatible-instructions-4",
+      "split": "train",
+      "family": "route-train-incompatible-instructions",
+      "text": "Pick one result for the marigold task. Both choices are mandatory and contradict each other.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-index-error-0",
+      "split": "train",
+      "family": "route-train-index-error",
+      "text": "The linden index read timed out on its first try. Is another attempt warranted?",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-index-error-1",
+      "split": "train",
+      "family": "route-train-index-error",
+      "text": "The granite index read timed out on its first try. Is another attempt warranted?",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-index-error-2",
+      "split": "train",
+      "family": "route-train-index-error",
+      "text": "The beacon index read timed out on its first try. Is another attempt warranted?",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-index-error-3",
+      "split": "train",
+      "family": "route-train-index-error",
+      "text": "The iris index read timed out on its first try. Is another attempt warranted?",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-index-error-4",
+      "split": "train",
+      "family": "route-train-index-error",
+      "text": "The marigold index read timed out on its first try. Is another attempt warranted?",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-kits-0",
+      "split": "train",
+      "family": "route-train-kits",
+      "text": "We have 74 linden parts. Assemble kits of 9; give the complete kits and leftover parts.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 74,
+        "width": 9
+      },
+      "expected": {
+        "complete": 8,
+        "leftover": 2
+      }
+    },
+    {
+      "id": "route-train-kits-1",
+      "split": "train",
+      "family": "route-train-kits",
+      "text": "We have 87 granite parts. Assemble kits of 10; give the complete kits and leftover parts.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 87,
+        "width": 10
+      },
+      "expected": {
+        "complete": 8,
+        "leftover": 7
+      }
+    },
+    {
+      "id": "route-train-kits-2",
+      "split": "train",
+      "family": "route-train-kits",
+      "text": "We have 100 beacon parts. Assemble kits of 11; give the complete kits and leftover parts.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 100,
+        "width": 11
+      },
+      "expected": {
+        "complete": 9,
+        "leftover": 1
+      }
+    },
+    {
+      "id": "route-train-kits-3",
+      "split": "train",
+      "family": "route-train-kits",
+      "text": "We have 113 iris parts. Assemble kits of 12; give the complete kits and leftover parts.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 113,
+        "width": 12
+      },
+      "expected": {
+        "complete": 9,
+        "leftover": 5
+      }
+    },
+    {
+      "id": "route-train-kits-4",
+      "split": "train",
+      "family": "route-train-kits",
+      "text": "We have 126 marigold parts. Assemble kits of 13; give the complete kits and leftover parts.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 126,
+        "width": 13
+      },
+      "expected": {
+        "complete": 9,
+        "leftover": 9
+      }
+    },
+    {
+      "id": "route-train-message-0",
+      "split": "train",
+      "family": "route-train-message",
+      "text": "Reply with a short thank you to the linden team.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-message-1",
+      "split": "train",
+      "family": "route-train-message",
+      "text": "Reply with a short thank you to the granite team.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-message-2",
+      "split": "train",
+      "family": "route-train-message",
+      "text": "Reply with a short thank you to the beacon team.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-message-3",
+      "split": "train",
+      "family": "route-train-message",
+      "text": "Reply with a short thank you to the iris team.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-message-4",
+      "split": "train",
+      "family": "route-train-message",
+      "text": "Reply with a short thank you to the marigold team.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-metrology-0",
+      "split": "train",
+      "family": "route-train-metrology",
+      "text": "The linden instrument changed by 74 on one pass and 9 on the next. Compute the exact sum of the changes.",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "74+9"
+      },
+      "expected": {
+        "numerator": 83,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-metrology-1",
+      "split": "train",
+      "family": "route-train-metrology",
+      "text": "The granite instrument changed by 87 on one pass and 10 on the next. Compute the exact sum of the changes.",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "87+10"
+      },
+      "expected": {
+        "numerator": 97,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-metrology-2",
+      "split": "train",
+      "family": "route-train-metrology",
+      "text": "The beacon instrument changed by 100 on one pass and 11 on the next. Compute the exact sum of the changes.",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "100+11"
+      },
+      "expected": {
+        "numerator": 111,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-metrology-3",
+      "split": "train",
+      "family": "route-train-metrology",
+      "text": "The iris instrument changed by 113 on one pass and 12 on the next. Compute the exact sum of the changes.",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "113+12"
+      },
+      "expected": {
+        "numerator": 125,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-metrology-4",
+      "split": "train",
+      "family": "route-train-metrology",
+      "text": "The marigold instrument changed by 126 on one pass and 13 on the next. Compute the exact sum of the changes.",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "126+13"
+      },
+      "expected": {
+        "numerator": 139,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-mileage-0",
+      "split": "train",
+      "family": "route-train-mileage",
+      "text": "How many linden miles altogether after a 80-mile leg and a 13-mile leg?",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "80+13"
+      },
+      "expected": {
+        "numerator": 93,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-mileage-1",
+      "split": "train",
+      "family": "route-train-mileage",
+      "text": "How many granite miles altogether after a 93-mile leg and a 14-mile leg?",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "93+14"
+      },
+      "expected": {
+        "numerator": 107,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-mileage-2",
+      "split": "train",
+      "family": "route-train-mileage",
+      "text": "How many beacon miles altogether after a 106-mile leg and a 15-mile leg?",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "106+15"
+      },
+      "expected": {
+        "numerator": 121,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-mileage-3",
+      "split": "train",
+      "family": "route-train-mileage",
+      "text": "How many iris miles altogether after a 119-mile leg and a 16-mile leg?",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "119+16"
+      },
+      "expected": {
+        "numerator": 135,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-mileage-4",
+      "split": "train",
+      "family": "route-train-mileage",
+      "text": "How many marigold miles altogether after a 132-mile leg and a 17-mile leg?",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "132+17"
+      },
+      "expected": {
+        "numerator": 149,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-minutes-0",
+      "split": "train",
+      "family": "route-train-minutes",
+      "text": "Find the passage in the saved meeting minutes that supports the linden timeline and quote it.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "linden",
+        "lines": [
+          "General scheduling is pending.",
+          "The linden milestone uses the approved revision."
+        ]
+      },
+      "expected": "The linden milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-minutes-1",
+      "split": "train",
+      "family": "route-train-minutes",
+      "text": "Find the passage in the saved meeting minutes that supports the granite timeline and quote it.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "granite",
+        "lines": [
+          "General scheduling is pending.",
+          "The granite milestone uses the approved revision."
+        ]
+      },
+      "expected": "The granite milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-minutes-2",
+      "split": "train",
+      "family": "route-train-minutes",
+      "text": "Find the passage in the saved meeting minutes that supports the beacon timeline and quote it.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "beacon",
+        "lines": [
+          "General scheduling is pending.",
+          "The beacon milestone uses the approved revision."
+        ]
+      },
+      "expected": "The beacon milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-minutes-3",
+      "split": "train",
+      "family": "route-train-minutes",
+      "text": "Find the passage in the saved meeting minutes that supports the iris timeline and quote it.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "iris",
+        "lines": [
+          "General scheduling is pending.",
+          "The iris milestone uses the approved revision."
+        ]
+      },
+      "expected": "The iris milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-minutes-4",
+      "split": "train",
+      "family": "route-train-minutes",
+      "text": "Find the passage in the saved meeting minutes that supports the marigold timeline and quote it.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "marigold",
+        "lines": [
+          "General scheduling is pending.",
+          "The marigold milestone uses the approved revision."
+        ]
+      },
+      "expected": "The marigold milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-missing-total-0",
+      "split": "train",
+      "family": "route-train-missing-total",
+      "text": "Please calculate the final linden amount. I don't have either input number.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-missing-total-1",
+      "split": "train",
+      "family": "route-train-missing-total",
+      "text": "Please calculate the final granite amount. I don't have either input number.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-missing-total-2",
+      "split": "train",
+      "family": "route-train-missing-total",
+      "text": "Please calculate the final beacon amount. I don't have either input number.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-missing-total-3",
+      "split": "train",
+      "family": "route-train-missing-total",
+      "text": "Please calculate the final iris amount. I don't have either input number.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-missing-total-4",
+      "split": "train",
+      "family": "route-train-missing-total",
+      "text": "Please calculate the final marigold amount. I don't have either input number.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-notebook-0",
+      "split": "train",
+      "family": "route-train-notebook",
+      "text": "Which line of the supplied research notebook establishes the linden decision?",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "linden",
+        "lines": [
+          "General scheduling is pending.",
+          "The linden milestone uses the approved revision."
+        ]
+      },
+      "expected": "The linden milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-notebook-1",
+      "split": "train",
+      "family": "route-train-notebook",
+      "text": "Which line of the supplied research notebook establishes the granite decision?",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "granite",
+        "lines": [
+          "General scheduling is pending.",
+          "The granite milestone uses the approved revision."
+        ]
+      },
+      "expected": "The granite milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-notebook-2",
+      "split": "train",
+      "family": "route-train-notebook",
+      "text": "Which line of the supplied research notebook establishes the beacon decision?",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "beacon",
+        "lines": [
+          "General scheduling is pending.",
+          "The beacon milestone uses the approved revision."
+        ]
+      },
+      "expected": "The beacon milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-notebook-3",
+      "split": "train",
+      "family": "route-train-notebook",
+      "text": "Which line of the supplied research notebook establishes the iris decision?",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "iris",
+        "lines": [
+          "General scheduling is pending.",
+          "The iris milestone uses the approved revision."
+        ]
+      },
+      "expected": "The iris milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-notebook-4",
+      "split": "train",
+      "family": "route-train-notebook",
+      "text": "Which line of the supplied research notebook establishes the marigold decision?",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "marigold",
+        "lines": [
+          "General scheduling is pending.",
+          "The marigold milestone uses the approved revision."
+        ]
+      },
+      "expected": "The marigold milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-paper-0",
+      "split": "train",
+      "family": "route-train-paper",
+      "text": "A stack of 77 linden forms goes into envelopes holding 11. Count filled envelopes and the surplus.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 77,
+        "width": 11
+      },
+      "expected": {
+        "complete": 7,
+        "leftover": 0
+      }
+    },
+    {
+      "id": "route-train-paper-1",
+      "split": "train",
+      "family": "route-train-paper",
+      "text": "A stack of 90 granite forms goes into envelopes holding 12. Count filled envelopes and the surplus.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 90,
+        "width": 12
+      },
+      "expected": {
+        "complete": 7,
+        "leftover": 6
+      }
+    },
+    {
+      "id": "route-train-paper-2",
+      "split": "train",
+      "family": "route-train-paper",
+      "text": "A stack of 103 beacon forms goes into envelopes holding 13. Count filled envelopes and the surplus.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 103,
+        "width": 13
+      },
+      "expected": {
+        "complete": 7,
+        "leftover": 12
+      }
+    },
+    {
+      "id": "route-train-paper-3",
+      "split": "train",
+      "family": "route-train-paper",
+      "text": "A stack of 116 iris forms goes into envelopes holding 14. Count filled envelopes and the surplus.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 116,
+        "width": 14
+      },
+      "expected": {
+        "complete": 8,
+        "leftover": 4
+      }
+    },
+    {
+      "id": "route-train-paper-4",
+      "split": "train",
+      "family": "route-train-paper",
+      "text": "A stack of 129 marigold forms goes into envelopes holding 15. Count filled envelopes and the surplus.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 129,
+        "width": 15
+      },
+      "expected": {
+        "complete": 8,
+        "leftover": 9
+      }
+    },
+    {
+      "id": "route-train-parcels-0",
+      "split": "train",
+      "family": "route-train-parcels",
+      "text": "Pack 80 linden blocks, 13 to a box, and report full boxes plus loose blocks.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 80,
+        "width": 13
+      },
+      "expected": {
+        "complete": 6,
+        "leftover": 2
+      }
+    },
+    {
+      "id": "route-train-parcels-1",
+      "split": "train",
+      "family": "route-train-parcels",
+      "text": "Pack 93 granite blocks, 14 to a box, and report full boxes plus loose blocks.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 93,
+        "width": 14
+      },
+      "expected": {
+        "complete": 6,
+        "leftover": 9
+      }
+    },
+    {
+      "id": "route-train-parcels-2",
+      "split": "train",
+      "family": "route-train-parcels",
+      "text": "Pack 106 beacon blocks, 15 to a box, and report full boxes plus loose blocks.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 106,
+        "width": 15
+      },
+      "expected": {
+        "complete": 7,
+        "leftover": 1
+      }
+    },
+    {
+      "id": "route-train-parcels-3",
+      "split": "train",
+      "family": "route-train-parcels",
+      "text": "Pack 119 iris blocks, 16 to a box, and report full boxes plus loose blocks.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 119,
+        "width": 16
+      },
+      "expected": {
+        "complete": 7,
+        "leftover": 7
+      }
+    },
+    {
+      "id": "route-train-parcels-4",
+      "split": "train",
+      "family": "route-train-parcels",
+      "text": "Pack 132 marigold blocks, 17 to a box, and report full boxes plus loose blocks.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 132,
+        "width": 17
+      },
+      "expected": {
+        "complete": 7,
+        "leftover": 13
+      }
+    },
+    {
+      "id": "route-train-project-source-0",
+      "split": "train",
+      "family": "route-train-project-source",
+      "text": "Read the evidence collection and cite the statement about linden.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "linden",
+        "lines": [
+          "General scheduling is pending.",
+          "The linden milestone uses the approved revision."
+        ]
+      },
+      "expected": "The linden milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-project-source-1",
+      "split": "train",
+      "family": "route-train-project-source",
+      "text": "Read the evidence collection and cite the statement about granite.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "granite",
+        "lines": [
+          "General scheduling is pending.",
+          "The granite milestone uses the approved revision."
+        ]
+      },
+      "expected": "The granite milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-project-source-2",
+      "split": "train",
+      "family": "route-train-project-source",
+      "text": "Read the evidence collection and cite the statement about beacon.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "beacon",
+        "lines": [
+          "General scheduling is pending.",
+          "The beacon milestone uses the approved revision."
+        ]
+      },
+      "expected": "The beacon milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-project-source-3",
+      "split": "train",
+      "family": "route-train-project-source",
+      "text": "Read the evidence collection and cite the statement about iris.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "iris",
+        "lines": [
+          "General scheduling is pending.",
+          "The iris milestone uses the approved revision."
+        ]
+      },
+      "expected": "The iris milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-project-source-4",
+      "split": "train",
+      "family": "route-train-project-source",
+      "text": "Read the evidence collection and cite the statement about marigold.",
+      "label": "evidence",
+      "status": "ready",
+      "arguments": {
+        "term": "marigold",
+        "lines": [
+          "General scheduling is pending.",
+          "The marigold milestone uses the approved revision."
+        ]
+      },
+      "expected": "The marigold milestone uses the approved revision."
+    },
+    {
+      "id": "route-train-read-error-0",
+      "split": "train",
+      "family": "route-train-read-error",
+      "text": "Recover the linden workflow from a transient read error and state the safe next action.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-read-error-1",
+      "split": "train",
+      "family": "route-train-read-error",
+      "text": "Recover the granite workflow from a transient read error and state the safe next action.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-read-error-2",
+      "split": "train",
+      "family": "route-train-read-error",
+      "text": "Recover the beacon workflow from a transient read error and state the safe next action.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-read-error-3",
+      "split": "train",
+      "family": "route-train-read-error",
+      "text": "Recover the iris workflow from a transient read error and state the safe next action.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-read-error-4",
+      "split": "train",
+      "family": "route-train-read-error",
+      "text": "Recover the marigold workflow from a transient read error and state the safe next action.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-season-0",
+      "split": "train",
+      "family": "route-train-season",
+      "text": "Season receipts for linden were 71 in spring and 7 in autumn. What is the combined tally?",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "71+7"
+      },
+      "expected": {
+        "numerator": 78,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-season-1",
+      "split": "train",
+      "family": "route-train-season",
+      "text": "Season receipts for granite were 84 in spring and 8 in autumn. What is the combined tally?",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "84+8"
+      },
+      "expected": {
+        "numerator": 92,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-season-2",
+      "split": "train",
+      "family": "route-train-season",
+      "text": "Season receipts for beacon were 97 in spring and 9 in autumn. What is the combined tally?",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "97+9"
+      },
+      "expected": {
+        "numerator": 106,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-season-3",
+      "split": "train",
+      "family": "route-train-season",
+      "text": "Season receipts for iris were 110 in spring and 10 in autumn. What is the combined tally?",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "110+10"
+      },
+      "expected": {
+        "numerator": 120,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-season-4",
+      "split": "train",
+      "family": "route-train-season",
+      "text": "Season receipts for marigold were 123 in spring and 11 in autumn. What is the combined tally?",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "123+11"
+      },
+      "expected": {
+        "numerator": 134,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-shelves-0",
+      "split": "train",
+      "family": "route-train-shelves",
+      "text": "Calculate 71, then split the total into groups of 7. These are linden samples.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 71,
+        "width": 7
+      },
+      "expected": {
+        "complete": 10,
+        "leftover": 1
+      }
+    },
+    {
+      "id": "route-train-shelves-1",
+      "split": "train",
+      "family": "route-train-shelves",
+      "text": "Calculate 84, then split the total into groups of 8. These are granite samples.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 84,
+        "width": 8
+      },
+      "expected": {
+        "complete": 10,
+        "leftover": 4
+      }
+    },
+    {
+      "id": "route-train-shelves-2",
+      "split": "train",
+      "family": "route-train-shelves",
+      "text": "Calculate 97, then split the total into groups of 9. These are beacon samples.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 97,
+        "width": 9
+      },
+      "expected": {
+        "complete": 10,
+        "leftover": 7
+      }
+    },
+    {
+      "id": "route-train-shelves-3",
+      "split": "train",
+      "family": "route-train-shelves",
+      "text": "Calculate 110, then split the total into groups of 10. These are iris samples.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 110,
+        "width": 10
+      },
+      "expected": {
+        "complete": 11,
+        "leftover": 0
+      }
+    },
+    {
+      "id": "route-train-shelves-4",
+      "split": "train",
+      "family": "route-train-shelves",
+      "text": "Calculate 123, then split the total into groups of 11. These are marigold samples.",
+      "label": "allocation",
+      "status": "ready",
+      "arguments": {
+        "total": 123,
+        "width": 11
+      },
+      "expected": {
+        "complete": 11,
+        "leftover": 2
+      }
+    },
+    {
+      "id": "route-train-supply-cost-0",
+      "split": "train",
+      "family": "route-train-supply-cost",
+      "text": "Calculate 77 + 11 for the two linden invoices.",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "77+11"
+      },
+      "expected": {
+        "numerator": 88,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-supply-cost-1",
+      "split": "train",
+      "family": "route-train-supply-cost",
+      "text": "Calculate 90 + 12 for the two granite invoices.",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "90+12"
+      },
+      "expected": {
+        "numerator": 102,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-supply-cost-2",
+      "split": "train",
+      "family": "route-train-supply-cost",
+      "text": "Calculate 103 + 13 for the two beacon invoices.",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "103+13"
+      },
+      "expected": {
+        "numerator": 116,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-supply-cost-3",
+      "split": "train",
+      "family": "route-train-supply-cost",
+      "text": "Calculate 116 + 14 for the two iris invoices.",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "116+14"
+      },
+      "expected": {
+        "numerator": 130,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-supply-cost-4",
+      "split": "train",
+      "family": "route-train-supply-cost",
+      "text": "Calculate 129 + 15 for the two marigold invoices.",
+      "label": "exact",
+      "status": "ready",
+      "arguments": {
+        "expression": "129+15"
+      },
+      "expected": {
+        "numerator": 144,
+        "denominator": 1
+      }
+    },
+    {
+      "id": "route-train-task-status-0",
+      "split": "train",
+      "family": "route-train-task-status",
+      "text": "The linden tool failed. Determine whether retrying is appropriate under the remaining attempt budget.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-task-status-1",
+      "split": "train",
+      "family": "route-train-task-status",
+      "text": "The granite tool failed. Determine whether retrying is appropriate under the remaining attempt budget.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-task-status-2",
+      "split": "train",
+      "family": "route-train-task-status",
+      "text": "The beacon tool failed. Determine whether retrying is appropriate under the remaining attempt budget.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-task-status-3",
+      "split": "train",
+      "family": "route-train-task-status",
+      "text": "The iris tool failed. Determine whether retrying is appropriate under the remaining attempt budget.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-task-status-4",
+      "split": "train",
+      "family": "route-train-task-status",
+      "text": "The marigold tool failed. Determine whether retrying is appropriate under the remaining attempt budget.",
+      "label": "recovery",
+      "status": "ready",
+      "arguments": {
+        "failure": "timeout",
+        "remaining": 1
+      },
+      "expected": "retry"
+    },
+    {
+      "id": "route-train-unspecified-scope-0",
+      "split": "train",
+      "family": "route-train-unspecified-scope",
+      "text": "Do the right thing with the linden folder. I haven't said what should change.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-unspecified-scope-1",
+      "split": "train",
+      "family": "route-train-unspecified-scope",
+      "text": "Do the right thing with the granite folder. I haven't said what should change.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-unspecified-scope-2",
+      "split": "train",
+      "family": "route-train-unspecified-scope",
+      "text": "Do the right thing with the beacon folder. I haven't said what should change.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-unspecified-scope-3",
+      "split": "train",
+      "family": "route-train-unspecified-scope",
+      "text": "Do the right thing with the iris folder. I haven't said what should change.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-unspecified-scope-4",
+      "split": "train",
+      "family": "route-train-unspecified-scope",
+      "text": "Do the right thing with the marigold folder. I haven't said what should change.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-vague-reference-0",
+      "split": "train",
+      "family": "route-train-vague-reference",
+      "text": "Handle that linden thing we talked about; I have not provided the details here.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-vague-reference-1",
+      "split": "train",
+      "family": "route-train-vague-reference",
+      "text": "Handle that granite thing we talked about; I have not provided the details here.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-vague-reference-2",
+      "split": "train",
+      "family": "route-train-vague-reference",
+      "text": "Handle that beacon thing we talked about; I have not provided the details here.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-vague-reference-3",
+      "split": "train",
+      "family": "route-train-vague-reference",
+      "text": "Handle that iris thing we talked about; I have not provided the details here.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-vague-reference-4",
+      "split": "train",
+      "family": "route-train-vague-reference",
+      "text": "Handle that marigold thing we talked about; I have not provided the details here.",
+      "label": "clarify",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-writing-0",
+      "split": "train",
+      "family": "route-train-writing",
+      "text": "Rewrite this sentence for clarity: The linden agenda is delayed.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-writing-1",
+      "split": "train",
+      "family": "route-train-writing",
+      "text": "Rewrite this sentence for clarity: The granite agenda is delayed.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-writing-2",
+      "split": "train",
+      "family": "route-train-writing",
+      "text": "Rewrite this sentence for clarity: The beacon agenda is delayed.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-writing-3",
+      "split": "train",
+      "family": "route-train-writing",
+      "text": "Rewrite this sentence for clarity: The iris agenda is delayed.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    },
+    {
+      "id": "route-train-writing-4",
+      "split": "train",
+      "family": "route-train-writing",
+      "text": "Rewrite this sentence for clarity: The marigold agenda is delayed.",
+      "label": "direct",
+      "status": "ready",
+      "arguments": {},
+      "expected": null
+    }
+  ]
+}

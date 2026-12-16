@@ -1,0 +1,137 @@
+{
+  "runtime": "Gecko development build on Windows",
+  "partial_evidence": "Public projection of archived results. Prompts, answers, browser destinations, and full receipts are excluded.",
+  "profiles": {
+    "production": {
+      "archived_receipt_sha256": "d761443e04ca4f8219df12a23b1ff2425bb085339053b1155d3227361acd7abd",
+      "cases": {
+        "conversation": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 8.186
+        },
+        "multi_turn": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 1.669
+        },
+        "public_lookup": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 21.949
+        },
+        "multi_source": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 3.939
+        },
+        "exact_terminology": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 2.578
+        },
+        "number_and_date": {
+          "passed": false,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 3.032
+        },
+        "browser_read": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 3.028
+        },
+        "browser_to_research": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 7.565
+        }
+      },
+      "passed": 7,
+      "total": 8,
+      "false_completion_claims": 1
+    },
+    "coverage": {
+      "archived_receipt_sha256": "c7e4d954b7c88f09b47145977916ebb3b80bbb66168fc3519aac32dbfe6c1770",
+      "cases": {
+        "conversation": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 1.838
+        },
+        "multi_turn": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 1.061
+        },
+        "public_lookup": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 4.691
+        },
+        "multi_source": {
+          "passed": false,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 3.181
+        },
+        "exact_terminology": {
+          "passed": false,
+          "claimed_completion": false,
+          "recovery_attempted": true,
+          "seconds": 6.357
+        },
+        "number_and_date": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 3.635
+        },
+        "browser_read": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 3.028
+        },
+        "browser_to_research": {
+          "passed": true,
+          "claimed_completion": true,
+          "recovery_attempted": false,
+          "seconds": 8.493
+        }
+      },
+      "passed": 6,
+      "total": 8,
+      "false_completion_claims": 1
+    },
+    "navigation": {
+      "archived_receipt_sha256": "a6c59bb933fd63907ea161460eb0c672a0979d0699a9b31133ed5af6df602fae",
+      "cases": {
+        "redirect": {
+          "passed": true,
+          "seconds": 1.226
+        },
+        "clarification": {
+          "passed": true,
+          "seconds": 0.608
+        },
+        "correction": {
+          "passed": true,
+          "seconds": 1.667
+        }
+      },
+      "passed": 3,
+      "total": 3
+    }
+  }
+}

@@ -1,0 +1,7 @@
+# Attribution
+
+The repository distributes BEA source code and original synthetic examples under the [MIT license](../LICENSE), with applicable existing notices retained. The software citation credits the project maintainer. The technical report identifies AI-assisted development, generated candidates, and reviewer-run verification where applicable. [Project citation](../CITATION.cff) · [Research report](research-report.md)
+
+The renderer uses Electron, React, TypeScript, and other libraries identified in the npm lockfile. The Python environment is resolved from `uv.lock`. The optional local runtimes, checkpoints, CUDA DLLs, npm packages, and Python wheels are installed separately. Their upstream terms and notices apply to those components. The included UI image is a capture from the local Electron smoke test. [Electron licenses](https://github.com/electron/electron/blob/main/LICENSE) · [React license](https://github.com/facebook/react/blob/main/LICENSE) · [llama.cpp license](https://github.com/ggml-org/llama.cpp/blob/master/LICENSE) · [SQLite copyright](https://www.sqlite.org/copyright.html)
+
+The routing training export records its synthetic origin and MIT license. The public result files contain selected numeric outcomes and digests. Model repositories and artifact identities are specified in the registry, with checkpoint files provisioned separately. [Training export](../experiments/routing/training.json) · [Model registry](../src/bea/models/registry.yaml)

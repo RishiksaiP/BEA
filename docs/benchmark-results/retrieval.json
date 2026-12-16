@@ -1,0 +1,58 @@
+{
+  "archived_report_sha256": "e1ebd554d5cb958114fc236a6d597e9d2827fb9da7593061a97f28acf539f8b9",
+  "results": {
+    "literal": {
+      "accepted_evidence": 4,
+      "attempts": 12,
+      "median_latency_seconds": 0.0008633999968878925,
+      "median_tokens": 0.0,
+      "verified_allocations": 0,
+      "allocation_attempts": 4
+    },
+    "fts5": {
+      "accepted_evidence": 10,
+      "attempts": 12,
+      "median_latency_seconds": 0.0003388499972061254,
+      "median_tokens": 0.0,
+      "verified_allocations": 0
+    },
+    "bea-fts5": {
+      "accepted_evidence": 10,
+      "attempts": 12,
+      "median_latency_seconds": 0.02858630000264384,
+      "median_tokens": 0.0,
+      "verified_allocations": 4,
+      "allocation_attempts": 4
+    },
+    "bea-base": {
+      "accepted_evidence": 10,
+      "attempts": 12,
+      "median_latency_seconds": 0.3647259999997914,
+      "median_tokens": 146.0,
+      "verified_allocations": 0
+    },
+    "bea-base-allocation": {
+      "accepted_evidence": 4,
+      "attempts": 4,
+      "median_latency_seconds": 0.5703103999985615,
+      "median_tokens": 193.0,
+      "verified_allocations": 0,
+      "allocation_attempts": 4
+    },
+    "gpt-oss": {
+      "accepted_evidence": 10,
+      "attempts": 12,
+      "median_latency_seconds": 1.3775811000014073,
+      "median_tokens": 410.5,
+      "verified_allocations": 0
+    },
+    "gpt-oss-allocation": {
+      "accepted_evidence": 0,
+      "attempts": 4,
+      "median_latency_seconds": 2.0997788500026218,
+      "median_tokens": 584.0,
+      "verified_allocations": 0,
+      "allocation_attempts": 4
+    }
+  }
+}

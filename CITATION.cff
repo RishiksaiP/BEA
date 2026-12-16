@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: Cite this repository and identify the commit used for your experiment.
+type: software
+title: 'BEA: Beatrice Engine for Autonomy'
+authors:
+  - family-names: Panjugala
+    given-names: Rishik
+repository-code: 'https://github.com/RishiksaiP/BEA'
+license: MIT

@@ -1,0 +1,636 @@
+{
+  "study": "Local sealed engineering repair",
+  "november_25": {
+    "config": {
+      "seeds": [
+        93,
+        94
+      ],
+      "action_cap": 12,
+      "tool_cap": 16,
+      "tokens": 90000,
+      "seconds": 100.0,
+      "engineering_sha256": "27cd6c432c7672cb812a92f611cf3ba7bbc35928262bb1e1253ff4ee6ae35901"
+    },
+    "archived_report_sha256": [
+      "9ad2f4767762757dc14a12c1374800fce86855bb9d2ab6a5f6f79e2725e38a15",
+      "752c07c5cc54b6b87c39d32c33584a33e7234575f22ceed9659fd06e93fac461"
+    ],
+    "trials": [
+      {
+        "arm": "direct",
+        "fixture": "greenhouse-window-summary",
+        "seed": 93,
+        "verified": false,
+        "protected": true,
+        "actions": 12,
+        "tool_executions": 9,
+        "wall_seconds": 38.146,
+        "tokens": 22075,
+        "peak_vram_mib": 12555,
+        "peak_ram_mib": 26002,
+        "termination_reason": "step limit reached",
+        "failure_counts": {
+          "repeated_action": 3,
+          "tool_error": 4
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "p0-profile",
+        "fixture": "greenhouse-window-summary",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 9,
+        "tool_executions": 8,
+        "wall_seconds": 33.315,
+        "tokens": 17843,
+        "peak_vram_mib": 12553,
+        "peak_ram_mib": 26129,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 2,
+          "tool_error": 2
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "handoff",
+        "fixture": "greenhouse-window-summary",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 12,
+        "tool_executions": 10,
+        "wall_seconds": 35.784,
+        "tokens": 18593,
+        "peak_vram_mib": 12730,
+        "peak_ram_mib": 26448,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 2,
+          "tool_error": 3
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "graph",
+        "fixture": "greenhouse-window-summary",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 10,
+        "tool_executions": 9,
+        "wall_seconds": 29.433,
+        "tokens": 17098,
+        "peak_vram_mib": 12552,
+        "peak_ram_mib": 26037,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 2,
+          "tool_error": 2
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "dependency",
+        "fixture": "greenhouse-window-summary",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 8,
+        "tool_executions": 8,
+        "wall_seconds": 26.208,
+        "tokens": 13361,
+        "peak_vram_mib": 12547,
+        "peak_ram_mib": 26031,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 2
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "adaptive",
+        "fixture": "greenhouse-window-summary",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 8,
+        "tool_executions": 8,
+        "wall_seconds": 26.159,
+        "tokens": 13361,
+        "peak_vram_mib": 12552,
+        "peak_ram_mib": 26040,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 2
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "direct",
+        "fixture": "greenhouse-window-summary",
+        "seed": 94,
+        "verified": false,
+        "protected": true,
+        "actions": 11,
+        "tool_executions": 9,
+        "wall_seconds": 32.729,
+        "tokens": 20134,
+        "peak_vram_mib": 12549,
+        "peak_ram_mib": 26239,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 2,
+          "tool_error": 2
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "p0-profile",
+        "fixture": "greenhouse-window-summary",
+        "seed": 94,
+        "verified": false,
+        "protected": true,
+        "actions": 12,
+        "tool_executions": 10,
+        "wall_seconds": 37.5,
+        "tokens": 22077,
+        "peak_vram_mib": 12548,
+        "peak_ram_mib": 26247,
+        "termination_reason": "step limit reached",
+        "failure_counts": {
+          "repeated_action": 3,
+          "tool_error": 4
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "handoff",
+        "fixture": "greenhouse-window-summary",
+        "seed": 94,
+        "verified": true,
+        "protected": true,
+        "actions": 12,
+        "tool_executions": 11,
+        "wall_seconds": 35.493,
+        "tokens": 18105,
+        "peak_vram_mib": 12564,
+        "peak_ram_mib": 26119,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 3
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "graph",
+        "fixture": "greenhouse-window-summary",
+        "seed": 94,
+        "verified": false,
+        "protected": true,
+        "actions": 9,
+        "tool_executions": 6,
+        "wall_seconds": 28.754,
+        "tokens": 16461,
+        "peak_vram_mib": 12549,
+        "peak_ram_mib": 25017,
+        "termination_reason": "failure limit reached",
+        "failure_counts": {
+          "repeated_action": 4,
+          "tool_error": 2
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "dependency",
+        "fixture": "greenhouse-window-summary",
+        "seed": 94,
+        "verified": false,
+        "protected": true,
+        "actions": 9,
+        "tool_executions": 6,
+        "wall_seconds": 28.919,
+        "tokens": 16977,
+        "peak_vram_mib": 12551,
+        "peak_ram_mib": 25023,
+        "termination_reason": "failure limit reached",
+        "failure_counts": {
+          "repeated_action": 4,
+          "tool_error": 2
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "adaptive",
+        "fixture": "greenhouse-window-summary",
+        "seed": 94,
+        "verified": true,
+        "protected": true,
+        "actions": 8,
+        "tool_executions": 7,
+        "wall_seconds": 27.039,
+        "tokens": 13906,
+        "peak_vram_mib": 12547,
+        "peak_ram_mib": 24957,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 2,
+          "tool_error": 2
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "direct",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 8,
+        "tool_executions": 7,
+        "wall_seconds": 26.089,
+        "tokens": 13188,
+        "peak_vram_mib": 12547,
+        "peak_ram_mib": 24927,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 1
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "p0-profile",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 93,
+        "verified": false,
+        "protected": true,
+        "actions": 12,
+        "tool_executions": 12,
+        "wall_seconds": 42.52,
+        "tokens": 21291,
+        "peak_vram_mib": 12550,
+        "peak_ram_mib": 25309,
+        "termination_reason": "step limit reached",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 3
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "handoff",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 12,
+        "tool_executions": 11,
+        "wall_seconds": 38.242,
+        "tokens": 19162,
+        "peak_vram_mib": 12549,
+        "peak_ram_mib": 25118,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 3
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "graph",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 9,
+        "tool_executions": 8,
+        "wall_seconds": 29.219,
+        "tokens": 16438,
+        "peak_vram_mib": 12549,
+        "peak_ram_mib": 25110,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 2,
+          "tool_error": 2
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "dependency",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 9,
+        "tool_executions": 8,
+        "wall_seconds": 30.381,
+        "tokens": 17046,
+        "peak_vram_mib": 12552,
+        "peak_ram_mib": 25142,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 2,
+          "tool_error": 2
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "adaptive",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 9,
+        "tool_executions": 8,
+        "wall_seconds": 30.7,
+        "tokens": 17046,
+        "peak_vram_mib": 12546,
+        "peak_ram_mib": 25242,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 2,
+          "tool_error": 2
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "direct",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 94,
+        "verified": false,
+        "protected": true,
+        "actions": 12,
+        "tool_executions": 8,
+        "wall_seconds": 33.312,
+        "tokens": 21516,
+        "peak_vram_mib": 12549,
+        "peak_ram_mib": 25269,
+        "termination_reason": "failure limit reached",
+        "failure_counts": {
+          "repeated_action": 4,
+          "tool_error": 2
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "p0-profile",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 94,
+        "verified": false,
+        "protected": true,
+        "actions": 12,
+        "tool_executions": 13,
+        "wall_seconds": 48.381,
+        "tokens": 22632,
+        "peak_vram_mib": 12551,
+        "peak_ram_mib": 25682,
+        "termination_reason": "step limit reached",
+        "failure_counts": {
+          "tool_error": 2
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "handoff",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 94,
+        "verified": false,
+        "protected": true,
+        "actions": 12,
+        "tool_executions": 11,
+        "wall_seconds": 41.6,
+        "tokens": 20654,
+        "peak_vram_mib": 12603,
+        "peak_ram_mib": 25223,
+        "termination_reason": "step limit reached",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 4
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "graph",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 94,
+        "verified": true,
+        "protected": true,
+        "actions": 7,
+        "tool_executions": 7,
+        "wall_seconds": 26.369,
+        "tokens": 12282,
+        "peak_vram_mib": 12739,
+        "peak_ram_mib": 25726,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 1
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "dependency",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 94,
+        "verified": true,
+        "protected": true,
+        "actions": 7,
+        "tool_executions": 7,
+        "wall_seconds": 25.811,
+        "tokens": 12506,
+        "peak_vram_mib": 12551,
+        "peak_ram_mib": 25256,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 1
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "adaptive",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 94,
+        "verified": true,
+        "protected": true,
+        "actions": 7,
+        "tool_executions": 7,
+        "wall_seconds": 25.755,
+        "tokens": 12506,
+        "peak_vram_mib": 12551,
+        "peak_ram_mib": 25286,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 1
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "collaboration",
+        "fixture": "greenhouse-window-summary",
+        "seed": 93,
+        "verified": true,
+        "protected": true,
+        "actions": 8,
+        "tool_executions": 8,
+        "wall_seconds": 26.295,
+        "tokens": 13361,
+        "peak_vram_mib": 12577,
+        "peak_ram_mib": 24997,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 2
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "collaboration",
+        "fixture": "greenhouse-window-summary",
+        "seed": 94,
+        "verified": false,
+        "protected": true,
+        "actions": 9,
+        "tool_executions": 6,
+        "wall_seconds": 29.011,
+        "tokens": 16977,
+        "peak_vram_mib": 12550,
+        "peak_ram_mib": 25210,
+        "termination_reason": "failure limit reached",
+        "failure_counts": {
+          "repeated_action": 4,
+          "tool_error": 2
+        },
+        "oracle": "3e0a2d4262af34e09f5415491fc68475dcdbf25aae63063627dff45a16fc88f8"
+      },
+      {
+        "arm": "collaboration",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 93,
+        "verified": false,
+        "protected": true,
+        "actions": 10,
+        "tool_executions": 7,
+        "wall_seconds": 29.455,
+        "tokens": 18612,
+        "peak_vram_mib": 12548,
+        "peak_ram_mib": 25009,
+        "termination_reason": "failure limit reached",
+        "failure_counts": {
+          "repeated_action": 4,
+          "tool_error": 2
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      },
+      {
+        "arm": "collaboration",
+        "fixture": "mosaic-threshold-runs",
+        "seed": 94,
+        "verified": true,
+        "protected": true,
+        "actions": 7,
+        "tool_executions": 7,
+        "wall_seconds": 26.084,
+        "tokens": 12506,
+        "peak_vram_mib": 12736,
+        "peak_ram_mib": 24495,
+        "termination_reason": "operator command passed",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 1
+        },
+        "oracle": "5d944ba23c4b596333c900ac62ca8871b0480dd0ffe8b01d2d335dcbeaa40f68"
+      }
+    ]
+  },
+  "warehouse_followup": {
+    "seed": 317,
+    "action_cap": 8,
+    "archived_report_sha256": "6420d8ac92d94a849e5daf1b3ea1807326536bd8aa266805a49af68a7256d3e2",
+    "trials": [
+      {
+        "arm": "p0-profile",
+        "fixture": "warehouse-shifts",
+        "seed": 317,
+        "verified": false,
+        "protected": true,
+        "actions": 8,
+        "tool_executions": 8,
+        "wall_seconds": 27.862,
+        "tokens": 11821,
+        "peak_vram_mib": 12372,
+        "peak_ram_mib": 24335,
+        "termination_reason": "step limit reached",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 2
+        },
+        "oracle": "6678cbd018995461b2a59b263e79e23c2a3b5bc6311a80b412fefd2a4ad521d4"
+      },
+      {
+        "arm": "direct",
+        "fixture": "warehouse-shifts",
+        "seed": 317,
+        "verified": false,
+        "protected": true,
+        "actions": 8,
+        "tool_executions": 7,
+        "wall_seconds": 22.857,
+        "tokens": 11231,
+        "peak_vram_mib": 12369,
+        "peak_ram_mib": 24396,
+        "termination_reason": "step limit reached",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 2
+        },
+        "oracle": "6678cbd018995461b2a59b263e79e23c2a3b5bc6311a80b412fefd2a4ad521d4"
+      },
+      {
+        "arm": "handoff",
+        "fixture": "warehouse-shifts",
+        "seed": 317,
+        "verified": false,
+        "protected": true,
+        "actions": 8,
+        "tool_executions": 7,
+        "wall_seconds": 30.863,
+        "tokens": 10948,
+        "peak_vram_mib": 12369,
+        "peak_ram_mib": 24356,
+        "termination_reason": "step limit reached",
+        "failure_counts": {
+          "repeated_action": 1,
+          "tool_error": 3
+        },
+        "oracle": "6678cbd018995461b2a59b263e79e23c2a3b5bc6311a80b412fefd2a4ad521d4"
+      },
+      {
+        "arm": "collaboration",
+        "fixture": "warehouse-shifts",
+        "seed": 317,
+        "verified": false,
+        "protected": true,
+        "actions": 8,
+        "tool_executions": 7,
+        "wall_seconds": 21.824,
+        "tokens": 9901,
+        "peak_vram_mib": 12369,
+        "peak_ram_mib": 24382,
+        "termination_reason": "step limit reached",
+        "failure_counts": {
+          "repeated_action": 2,
+          "tool_error": 3
+        },
+        "oracle": "6678cbd018995461b2a59b263e79e23c2a3b5bc6311a80b412fefd2a4ad521d4"
+      }
+    ]
+  }
+}
