@@ -84,4 +84,4 @@ The installed Gecko build passed three redirect-and-correction cases when checki
 
 The CPU quickstart exercises the real controller using scripted decisions. The attention reference and focused tests run without model weights. The [reproduction guide](reproduction.md) maps commands to expected output and lists hardware and artifact prerequisites for additional studies. Historical results use the models, fixtures, and conditions recorded in the corresponding reports. Protected cases and private run inputs remain with the original evaluation, so those exact live trials require access to the original harness inputs.
 
-Rishik Panjugala directed BEA’s design, integration, and evaluation with AI-assisted development. The project uses published algorithms, third-party runtimes, and upstream pretrained weights. The repository is an independent software project with a technical report. [Software citation](../CITATION.cff)
+For details on the upstream algorithms, runtimes, and model weights, see the [attribution notes](attribution.md). Cite the repository and the commit used to reproduce an experiment. [Software citation](../CITATION.cff)

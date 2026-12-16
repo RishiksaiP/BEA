@@ -7,6 +7,7 @@ permissions:
 
 jobs:
   offline:
+    name: Offline smoke tests
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -31,6 +32,7 @@ jobs:
       - name: Check grouped-query attention against the dense reference
         run: uv run --locked python scripts/eval_grouped_attention.py --output .bea/attention-results.json
   desktop:
+    name: Desktop checks
     runs-on: windows-latest
     timeout-minutes: 10
     defaults:

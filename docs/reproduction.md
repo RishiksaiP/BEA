@@ -1,4 +1,4 @@
-# BEA technical notes
+# Reproduction guide
 
 The CLI demos use the same tool registry, controller, and verification interfaces as the agent runtime. The recovery demo supplies scripted model decisions for reproducibility. The historical experiments below use live inference or explicit numerical controls as labeled.
 
@@ -11,7 +11,7 @@ uv run --locked pytest -q --basetemp=.bea/pytest
 
 These checks cover action validation, approval, evidence offsets, workflow recovery, and persistence. The desktop has its own tests below.
 
-## An evaluation that changed the implementation
+## Sealed replay repair
 
 The three-module inventory repair exposed two different problems. At one seed the direct specialist produced a correct revision but ran out of actions before public verification. At the other, the private oracle found a negative-input error. The revised profile batched authorized source reads while charging each read against the tool budget. It reserved the final action for the approved public command. Under fresh replay the original profile verified 0/2 and the revised profile verified 2/2. This compares two seeds on one fixture and tests the combined change. It does not isolate the effects of batching and verification reserve.
 
@@ -19,7 +19,7 @@ The agent cannot award itself a pass. The independent evaluator checks candidate
 
 [Matched results](benchmark-results/engineering-repair.json) · [Run loop](../src/bea/core/agent.py) · [Oracle](../src/bea/verification/oracle.py) · [Paired evaluation runner](../scripts/compare_local_models.py)
 
-## Numerical and ML code samples
+## Numerical and routing benchmarks
 
 | Sample | Method | Measured result and limits |
 | --- | --- | --- |
@@ -72,7 +72,7 @@ The file-backed ledger uses SQLite for run state and hash-linked audit events. T
 
 ## Optional live model
 
-The quickstart above is the supported hardware-independent review path. To try live inference, first provision the exact registered model artifact in Ollama or a compatible local llama-server. Model weights ship separately. The [registry](../src/bea/models/registry.yaml) identifies the artifact and digest. Use the [Ollama profile](../configs/models/qwen3_8b.yaml) or adapt the [llama-server profile](../configs/models/llama.example.yaml) to your local artifact path and loopback service. Run `uv run --locked bea doctor --config PROFILE` to check the runtime.
+For live inference, provision the exact registered model artifact in Ollama or a compatible local llama-server. Model weights ship separately. The [registry](../src/bea/models/registry.yaml) identifies the artifact and digest. Use the [Ollama profile](../configs/models/qwen3_8b.yaml) or adapt the [llama-server profile](../configs/models/llama.example.yaml) to your local artifact path and loopback service. Run `uv run --locked bea doctor --config PROFILE` to check the runtime.
 
 With Docker running in Linux-container mode, `uv run --locked bea sandbox build` builds the verifier image. `uv run --locked python scripts/run_demo.py --backend docker --model qwen --repair` uses the pinned Ollama profile on the disposable calculator fixture. Model decisions may vary. For other projects, use a dedicated workspace and review the [engagement manifest](../configs/engagement.example.yaml) before granting writes or execution.
 
