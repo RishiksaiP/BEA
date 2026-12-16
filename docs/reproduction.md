@@ -2,6 +2,15 @@
 
 The CLI demos use the same tool registry, controller, and verification interfaces as the agent runtime. The recovery demo supplies scripted model decisions for reproducibility. The historical experiments below use live inference or explicit numerical controls as labeled.
 
+## Run the tests
+
+```sh
+uv run --locked python -c "from pathlib import Path; Path('.bea').mkdir(exist_ok=True)"
+uv run --locked pytest -q --basetemp=.bea/pytest
+```
+
+These checks cover action validation, approval, evidence offsets, workflow recovery, and persistence. The desktop has its own tests below.
+
 ## An evaluation that changed the implementation
 
 The three-module inventory repair exposed two different problems. At one seed the direct specialist produced a correct revision but ran out of actions before public verification. At the other, the private oracle found a negative-input error. The revised profile batched authorized source reads while charging each read against the tool budget. It reserved the final action for the approved public command. Under fresh replay the original profile verified 0/2 and the revised profile verified 2/2. This compares two seeds on one fixture and tests the combined change. It does not isolate the effects of batching and verification reserve.
