@@ -30,3 +30,24 @@ jobs:
         run: uv run --locked python scripts/run_demo.py --backend local --model mock
       - name: Check grouped-query attention against the dense reference
         run: uv run --locked python scripts/eval_grouped_attention.py --output .bea/attention-results.json
+  desktop:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/desktop
+    env:
+      ELECTRON_SKIP_BINARY_DOWNLOAD: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check layout persistence and project boundaries
+        run: npm test
+      - name: Build the desktop workspace
+        run: npm run build

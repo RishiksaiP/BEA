@@ -81,4 +81,4 @@ npm ci
 npm run dev
 ```
 
-The UI can be built separately with `npm run build`. Live Chat and managed runs require the model and Docker setup described above. [Frontend](../apps/desktop/src/renderer/App.tsx) · [IPC](../apps/desktop/src/main/preload.ts) · [Python bridge](../apps/desktop/backend.py)
+Use `npm run build` to compile the UI without launching it. Run `npm test` from `apps/desktop` to check saved layout compatibility, navigation policy, and project file boundaries. Live Chat and managed runs require the model and Docker setup described above. [Frontend](../apps/desktop/src/renderer/App.tsx) · [IPC](../apps/desktop/src/main/preload.ts) · [Python bridge](../apps/desktop/backend.py)
